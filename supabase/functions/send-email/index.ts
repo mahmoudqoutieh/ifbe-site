@@ -1,5 +1,6 @@
 // IFBE official email sender — admins only. SMTP: Hostinger (smtp.hostinger.com:465, SSL).
-// Secrets (set in Supabase → Edge Functions → Secrets): SMTP_USER, SMTP_PASS, optional SMTP_HOST, SMTP_PORT.
+// Settings come from the admin panel (table mail_settings + password in Supabase Vault);
+// Edge Function secrets SMTP_USER / SMTP_PASS / SMTP_HOST / SMTP_PORT are used only as a fallback.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
 
@@ -36,28 +37,36 @@ Deno.serve(async (req) => {
   const { data: isAdmin } = await caller.rpc("is_admin");
   if (isAdmin !== true) return json({ error: "not_admin" }, 403);
 
-  const user = Deno.env.get("SMTP_USER"), pass = Deno.env.get("SMTP_PASS");
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: cfg } = await admin.rpc("get_mail_config");
+  const user = (cfg?.user as string) || Deno.env.get("SMTP_USER"), pass = (cfg?.pass as string) || Deno.env.get("SMTP_PASS");
   if (!user || !pass) return json({ error: "smtp_not_configured" }, 500);
+  const host = (cfg?.host as string) || Deno.env.get("SMTP_HOST") || "smtp.hostinger.com";
+  const port = Number(cfg?.port || Deno.env.get("SMTP_PORT") || 465);
+  const { data: { user: me } } = await caller.auth.getUser();
 
-  let body: { to?: string[]; subject?: string; text?: string; fromName?: string };
+  let body: { to?: string[]; subject?: string; text?: string; fromName?: string; test?: boolean };
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
+  if (body.test) {
+    body.to = [me?.email || user];
+    body.subject = "IFBE — رسالة تجريبية / Test email";
+    body.text = "تم ربط البريد الرسمي بنجاح ✓\nThe official email is connected successfully.\n\nhttps://theifbe.com";
+  }
   const to = [...new Set((body.to || []).map((s) => String(s).trim()).filter((s) => EM.test(s)))].slice(0, 500);
   const subject = String(body.subject || "").slice(0, 300), text = String(body.text || "").slice(0, 20000);
   if (!to.length || !subject || !text) return json({ error: "missing_fields" }, 400);
 
-  const port = Number(Deno.env.get("SMTP_PORT") || 465);
-  const tx = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.hostinger.com", port, secure: port === 465, auth: { user, pass } });
-  const from = `"${(body.fromName || "IFBE").replace(/"/g, "")}" <${user}>`;
+  const tx = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+  try { await tx.verify(); } catch (e) { return json({ error: "smtp_login_failed", detail: String((e as Error).message || e).slice(0, 200) }, 502); }
+  const from = `"${String(cfg?.from_name || body.fromName || "IFBE").replace(/"/g, "")}" <${user}>`;
   const h = html(text);
   let sent = 0; const failed: { to: string; error: string }[] = [];
   for (const addr of to) {
     try { await tx.sendMail({ from, to: addr, subject, text, html: h }); sent++; }
     catch (e) { failed.push({ to: addr, error: String((e as Error).message || e).slice(0, 200) }); }
   }
-  const { data: { user: me } } = await caller.auth.getUser();
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const id = "EM-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await admin.from("emails").insert({ id, data: { id, date: new Date().toISOString(), by: me?.email || "", to, subject, text, sent, failed: failed.length, errors: failed.slice(0, 20) } });
+  await admin.from("emails").insert({ id, data: { id, date: new Date().toISOString(), by: me?.email || "", to, subject, text, test: !!body.test, sent, failed: failed.length, errors: failed.slice(0, 20) } });
   if (!sent && failed.length) return json({ error: failed[0].error, sent, failed: failed.length }, 502);
   return json({ sent, failed: failed.length, errors: failed });
 });

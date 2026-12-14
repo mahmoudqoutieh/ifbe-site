@@ -419,7 +419,7 @@ async function setSession(session){S.dTab="overview";S.q="";
   const me=students.find(s=>(s.email||"").toLowerCase()===email);
   S.user=me&&me.status!=="suspended"?{role:"student",email,name:me.name,id:me.id}:{role:"pending",email,name:email,id:""};
  }}
-function clearPrivate(){Object.assign(S.data,{students:[],certs:[],apps:[],inq:[],payments:[],admins:[],reqs:[],emails:[]});S.data.posts=(S.data.posts||[]).filter(p=>p.published!=="no")}
+function clearPrivate(){S.mailCfg=undefined;S.mcOpen=false;Object.assign(S.data,{students:[],certs:[],apps:[],inq:[],payments:[],admins:[],reqs:[],emails:[]});S.data.posts=(S.data.posts||[]).filter(p=>p.published!=="no")}
 async function boot(){
  if(!REAL){load();render();return}
  try{S.lang=localStorage.getItem(KEY+"-lang")||"ar"}catch(e){}
@@ -908,6 +908,7 @@ Object.assign(I18N.en,{
  em_no_recips:"No valid email addresses were found for this choice.",em_count:"recipients",em_from:"From",em_not_ready:"Email sending isn't connected yet. Finish the Hostinger setup first.",
  em_cert_subject:"Your certificate from the International Federation of Beauty Experts",
  em_cert_body:"Dear {name},\n\nCongratulations. Your {kind} number {no} has been issued by the International Federation of Beauty Experts.\n\nYou can verify it at any time here:\n{link}\n\nWith our best wishes,\nInternational Federation of Beauty Experts",
+ mc_title:"Email settings (Hostinger)",mc_hint:"Enter your Hostinger mailbox details once. The password is stored encrypted on the server and is never shown again.",mc_host:"SMTP server",mc_port:"Port",mc_user:"Email address (username)",mc_pass:"Mailbox password",mc_pass_keep:"Saved — leave empty to keep it",mc_from:"Sender name",mc_save:"Save settings",mc_saved:"Email settings saved",mc_test:"Send a test email to me",mc_test_ok:"Test email sent — check your inbox",mc_ok:"Connected",mc_missing:"Not connected yet",mc_login_failed:"Hostinger refused the login. Check the email address and password.",mc_edit:"Edit settings",
  sig_president:"Global President & Founder",sig_issuer:"Issued through",this_certifies:"This is to certify that",
 });
 Object.assign(I18N.ar,{
@@ -923,6 +924,7 @@ Object.assign(I18N.ar,{
  em_no_recips:"لا توجد عناوين بريد صالحة لهذا الاختيار.",em_count:"مستلم",em_from:"المرسل",em_not_ready:"إرسال البريد غير مربوط بعد. أكمل إعداد Hostinger أولاً.",
  em_cert_subject:"شهادتك من الاتحاد الدولي لخبراء التجميل",
  em_cert_body:"السيد/ة {name}،\n\nتهانينا. صدرت لك {kind} رقم {no} من الاتحاد الدولي لخبراء التجميل.\n\nيمكنك التحقق منها في أي وقت عبر الرابط:\n{link}\n\nمع أطيب التمنيات،\nالاتحاد الدولي لخبراء التجميل",
+ mc_title:"إعدادات البريد (Hostinger)",mc_hint:"أدخل بيانات صندوق البريد في Hostinger مرة واحدة. كلمة السر تُحفظ مشفّرة على الخادم ولا تظهر مرة أخرى.",mc_host:"خادم SMTP",mc_port:"المنفذ",mc_user:"البريد الإلكتروني (اسم المستخدم)",mc_pass:"كلمة سر صندوق البريد",mc_pass_keep:"محفوظة — اتركها فارغة لإبقائها",mc_from:"اسم المرسل",mc_save:"حفظ الإعدادات",mc_saved:"تم حفظ إعدادات البريد",mc_test:"إرسال رسالة تجريبية لي",mc_test_ok:"تم إرسال الرسالة التجريبية — افحص بريدك",mc_ok:"متصل",mc_missing:"غير مربوط بعد",mc_login_failed:"رفض Hostinger تسجيل الدخول. تأكد من البريد وكلمة السر.",mc_edit:"تعديل الإعدادات",
  sig_president:"الرئيس العالمي ومؤسس الاتحاد",sig_issuer:"صادرة عن طريق",this_certifies:"نشهد بأن",
 });
 CKINDS.push("appointment");
@@ -1032,7 +1034,7 @@ function emailRecipients(){const m=S.em.mode;
  return [...new Set(ppl.map(p=>memberEmail(p.id)).filter(Boolean))]}
 function emailView(){S.em=S.em||{mode:"manual",cat:"leader",member:"",addresses:"",subject:"",body:""};const e=S.em,rc=emailRecipients(),withMail=sortPeople((S.data.people||[]).filter(p=>memberEmail(p.id)));
  const log=(S.data.emails||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
- return `<h2>${t("a_email")}</h2>
+ return `<h2>${t("a_email")}</h2>${mailCfgPanel()}
  <form class="panel" id="emform"><div class="body form">
   <div class="note">${t("em_from")}: <b class="mono">${esc(S.data.settings.email||"info@theifbe.com")}</b></div>
   <label class="f">${t("em_to")}<select id="em_mode">${["manual","member","cat","all"].map(k=>`<option value="${k}" ${e.mode===k?"selected":""}>${t("em_mode_"+k)}</option>`).join("")}</select></label>
@@ -1045,10 +1047,28 @@ function emailView(){S.em=S.em||{mode:"manual",cat:"leader",member:"",addresses:
   <div><button class="btn btn-gold" type="submit" ${rc.length?"":"disabled"}>${t("em_send")}</button></div>
  </div></form>
  <div class="panel"><header><h3>${t("em_log")}</h3></header>${log.length?`<div class="tbl-wrap"><table><thead><tr><th>${t("date")}</th><th>${t("em_subject")}</th><th>${t("em_to")}</th><th>${t("em_sent")}</th><th>${t("em_failed")}</th></tr></thead><tbody>${log.map(m=>`<tr><td class="num">${esc(String(m.date||"").slice(0,16).replace("T"," "))}</td><td><b>${esc(m.subject)}</b></td><td class="mono" dir="ltr" style="font-size:.8rem">${esc((m.to||[]).slice(0,3).join(", "))}${(m.to||[]).length>3?" +"+((m.to||[]).length-3):""}</td><td class="num">${m.sent||0}</td><td class="num">${m.failed||0}</td></tr>`).join("")}</tbody></table></div>`:`<div class="body"><p class="muted">${t("em_none")}</p></div>`}</div>`}
+function mailCfgPanel(){const c=S.mailCfg;
+ if(c===undefined){if(REAL&&!S.mailCfgLoading){S.mailCfgLoading=1;sb.rpc("admin_mail_settings").then(({data})=>{S.mailCfg=data||null;S.mailCfgLoading=0;if(S.dTab==="email")render()})}return `<div class="panel"><div class="body muted">…</div></div>`}
+ const v=c||{host:"smtp.hostinger.com",port:465,user:S.data.settings.email||"info@theifbe.com",from_name:"IFBE — الاتحاد الدولي لخبراء التجميل",has_password:false},open=S.mcOpen||!v.has_password;
+ return `<div class="panel"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>${t("mc_title")}</h3><div style="display:flex;gap:8px;align-items:center">${v.has_password?`<span class="pill ok">${t("mc_ok")}</span>`:`<span class="pill warn">${t("mc_missing")}</span>`}${v.has_password&&!open?`<button type="button" class="btn btn-ghost btn-sm" data-act="mcopen">${t("mc_edit")}</button>`:""}${v.has_password?`<button type="button" class="btn btn-royal btn-sm" id="mcTest">${t("mc_test")}</button>`:""}</div></header>
+ ${open?`<form class="body form" id="mcform" autocomplete="off"><p class="muted" style="margin:0">${t("mc_hint")}</p>
+  <div class="two"><label class="f">${t("mc_user")}<input id="mc_user" type="email" dir="ltr" required value="${esc(v.user)}" autocomplete="off"></label><label class="f">${t("mc_pass")}<input id="mc_pass" type="password" dir="ltr" ${v.has_password?`placeholder="${t("mc_pass_keep")}"`:"required"} autocomplete="new-password"></label></div>
+  <div class="two"><label class="f">${t("mc_host")}<input id="mc_host" dir="ltr" required value="${esc(v.host)}"></label><label class="f">${t("mc_port")}<select id="mc_port">${[465,587].map(n=>`<option ${+v.port===n?"selected":""}>${n}</option>`).join("")}</select></label></div>
+  <label class="f">${t("mc_from")}<input id="mc_from" value="${esc(v.from_name)}"></label>
+  <div><button class="btn btn-gold" type="submit">${t("mc_save")}</button></div></form>`:`<div class="body"><span class="muted">${t("em_from")}:</span> <b>${esc(v.from_name)}</b> <span class="mono" dir="ltr">&lt;${esc(v.user)}&gt;</span> · <span class="mono" dir="ltr">${esc(v.host)}:${v.port}</span></div>`}</div>`}
+async function saveMailCfg(){const g=id=>(document.getElementById(id)?.value||"").trim(),btn=document.querySelector("#mcform [type=submit]");if(btn)btn.disabled=true;
+ const {data,error}=await sb.rpc("admin_set_mail_settings",{p_host:g("mc_host"),p_port:+g("mc_port")||465,p_user:g("mc_user"),p_from:g("mc_from"),p_pass:document.getElementById("mc_pass")?.value||null});
+ if(error){toast(t("save_fail")+" — "+error.message);if(btn)btn.disabled=false;return}
+ S.mailCfg=data;S.mcOpen=false;toast(t("mc_saved"));render()}
+function emailErr(msg){return msg==="smtp_not_configured"?t("em_not_ready"):msg==="smtp_login_failed"?t("mc_login_failed"):t("em_failed")+": "+msg}
+async function testMail(){const b=document.getElementById("mcTest");if(b){b.disabled=true;b.textContent=t("em_sending")}
+ const {error}=await sb.functions.invoke("send-email",{body:{test:true}});
+ if(error){let msg=error.message;try{const j=await error.context.json();msg=j.error||msg}catch(_){}toast(emailErr(msg))}else{toast(t("mc_test_ok"));S.data.emails=await fetchColl("emails");snap()}
+ render()}
 async function sendEmail(){const e=S.em,to=emailRecipients();if(!to.length){toast(t("em_no_recips"));return}
  const btn=document.querySelector("#emform [type=submit]");if(btn){btn.disabled=true;btn.textContent=t("em_sending")}
  try{const {data,error}=await sb.functions.invoke("send-email",{body:{to,subject:e.subject,text:e.body,fromName:"IFBE — الاتحاد الدولي لخبراء التجميل"}});
-  if(error){let msg=error.message;try{const j=await error.context.json();msg=j.error||msg}catch(_){}toast(msg==="smtp_not_configured"?t("em_not_ready"):t("em_failed")+": "+msg)}
+  if(error){let msg=error.message;try{const j=await error.context.json();msg=j.error||msg}catch(_){}toast(emailErr(msg))}
   else{toast(`${t("em_sent")}: ${data.sent} · ${t("em_failed")}: ${data.failed}`);S.data.emails=await fetchColl("emails");snap();if(data.sent){e.subject="";e.body=""}}}
  catch(err){toast(t("em_failed")+": "+err.message)}
  render()}
@@ -1289,7 +1309,7 @@ function drawGlobe(){
 document.getElementById("langBtn").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";save();render()};
 document.getElementById("burger").onclick=()=>document.getElementById("nav").classList.toggle("open");
 addEventListener("hashchange",()=>{closeModal();const v=location.hash.slice(1);if(v!=="student"&&v!=="admin"){S.q=""}render()});
-document.addEventListener("click",e=>{
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#mcTest")){testMail();return}
  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,D=S.data;
  if(a==="mclose"){if(e.target===b||b.tagName==="BUTTON"){dropTmp();closeModal()}return}
  if(a==="apply")applyModal(b.dataset.p);
@@ -1299,6 +1319,7 @@ document.addEventListener("click",e=>{
  if(a==="rqdel"){const box=document.getElementById("rqRows");if(box.children.length>1)b.closest(".rq-row").remove()}
  if(a==="rqcert"){const r=(D.reqs||[]).find(x=>x.id===b.dataset.id);if(r&&r.cert)openCert(r.cert,{download:true})}
  if(a==="arf"){S.arf=b.dataset.f;render()}
+ if(a==="mcopen"){S.mcOpen=true;render()}
  if(a==="rqok"){approveRequest(D.reqs[+b.dataset.i]);save();render();toast(t("issued_ok"))}
  if(a==="rqno"){const r=D.reqs[+b.dataset.i];if(r){r.status="rejected";save();render()}}
  if(a==="rqall"){let n=0;D.reqs.forEach(r=>{if((r.status||"pending")==="pending"){approveRequest(r);n++}});save();render();toast(t("approved_n")+": "+n)}
@@ -1345,6 +1366,7 @@ document.addEventListener("input",e=>{if(e.target.id==="dq"){S.dq=e.target.value
 document.addEventListener("input",e=>{const id=e.target.id;if(!S.em)return;if(id==="em_addresses"){S.em.addresses=e.target.value}else if(id==="em_subject"){S.em.subject=e.target.value}else if(id==="em_body"){S.em.body=e.target.value}});
 document.addEventListener("change",e=>{const id=e.target.id;if(!S.em)return;if(id==="em_mode"){S.em.mode=e.target.value;render()}else if(id==="em_member"){S.em.member=e.target.value;render()}else if(id==="em_cat"){S.em.cat=e.target.value;render()}else if(id==="em_addresses"){S.em.addresses=e.target.value;render()}});
 document.addEventListener("submit",e=>{if(e.target.id==="emform"){e.preventDefault();sendEmail();return}
+ if(e.target.id==="mcform"){e.preventDefault();saveMailCfg();return}
  if(e.target.id==="rqform"){e.preventDefault();const iss=meIssuer();if(!iss)return;const f=e.target,val=id=>(document.getElementById(id)?.value||"").trim(),btn=f.querySelector("[type=submit]");
   const rows=[...f.querySelectorAll(".rq-row")].map(r=>({ar:r.querySelector(".rq_ar").value.trim(),en:r.querySelector(".rq_en").value.trim(),country:r.querySelector(".rq_country").value.trim(),email:r.querySelector(".rq_email").value.trim()})).filter(r=>r.ar);
   if(!rows.length)return;const batch=uid("B-");
