@@ -1,4 +1,4 @@
-const LOGO="assets/img/logo.webp?v=2";
+const LOGO="assets/img/logo.webp?v=3";
 const ACCR={ieqm:"assets/img/accr-ieqm.webp",cpd:"assets/img/accr-cpd.webp",iso:"assets/img/accr-iso.webp"};
 const I18N={
 en:{
@@ -323,6 +323,7 @@ const ICONS={
  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M22 20c0-3-2-5-5-5.4"/></svg>',
+ mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
  inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>',
  file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>',
  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
@@ -370,8 +371,8 @@ const SID_BY_NAME={};
 SEED.certs.forEach(c=>{if(!c.sid&&SID_BY_NAME[c.name])c.sid=SID_BY_NAME[c.name]});
 SEED.inq.forEach(q=>{if(!q.id)q.id=uid("Q-")});
 /* table map: collection -> [supabase table, key field] */
-const TABLES={programs:["programs","id"],services:["services","id"],offices:["offices","id"],students:["students","id"],certs:["certificates","no"],apps:["applications","id"],inq:["inquiries","id"],payments:["payments","inv"],admins:["admins","email"],people:["people","id"],posts:["posts","id"],gallery:["gallery","id"],trainees:["trainees","id"],videos:["videos","id"]};
-SEED.people=[];SEED.posts=[];SEED.gallery=[];SEED.trainees=[];SEED.videos=[];
+const TABLES={programs:["programs","id"],services:["services","id"],offices:["offices","id"],students:["students","id"],certs:["certificates","no"],apps:["applications","id"],inq:["inquiries","id"],payments:["payments","inv"],admins:["admins","email"],people:["people","id"],posts:["posts","id"],gallery:["gallery","id"],trainees:["trainees","id"],videos:["videos","id"],reqs:["cert_requests","id"],emails:["emails","id"]};
+SEED.people=[];SEED.posts=[];SEED.gallery=[];SEED.trainees=[];SEED.videos=[];SEED.reqs=[];SEED.emails=[];
 const KEY="ifbe-site-v2";
 let S={lang:"ar",user:null,data:null,offFilter:"all",dTab:"overview",lastVerify:null,ready:!REAL,loginMode:"signin"};
 function migrate(){for(const k in SEED)if(S.data[k]==null)S.data[k]=structuredClone(SEED[k]);for(const k in SEED.settings)if(S.data.settings[k]===undefined)S.data.settings[k]=SEED.settings[k];const os=S.data.settings,ns=SEED.settings;if(os.email==="info@ifbe.org")os.email=ns.email;if(os.phone==="+1 (302) 555-0148")os.phone=ns.phone;if(os.whatsapp==="+962 7 9000 0000")os.whatsapp=ns.whatsapp;if(os.website==="www.ifbe.org")os.website=ns.website;S.data.content.en=S.data.content.en||{};S.data.content.ar=S.data.content.ar||{};S.data.payments.forEach(p=>{if(p.sid===undefined)p.sid="S-1001"});S.data.services.forEach((x,i)=>{if(!x.id)x.id="SV-"+(i+1)});S.data.inq.forEach(q=>{if(!q.id)q.id=uid("Q-")});S.data.certs.forEach(c=>{if(!c.sid&&SID_BY_NAME[c.name])c.sid=SID_BY_NAME[c.name]})}
@@ -382,11 +383,11 @@ function save(){
 
 /* ---------- Supabase backend ---------- */
 let SNAP={};
-function emptyData(){return {trainees:[],videos:[],people:[],posts:[],gallery:[],programs:[],services:[],offices:[],students:[],certs:[],apps:[],inq:[],payments:[],admins:[],settings:structuredClone(SEED.settings),content:{en:{},ar:{}}}}
+function emptyData(){return {reqs:[],emails:[],trainees:[],videos:[],people:[],posts:[],gallery:[],programs:[],services:[],offices:[],students:[],certs:[],apps:[],inq:[],payments:[],admins:[],settings:structuredClone(SEED.settings),content:{en:{},ar:{}}}}
 function snap(){SNAP={};for(const c in TABLES){const k=TABLES[c][1];SNAP[c]=new Map((S.data[c]||[]).map(r=>[String(r[k]),JSON.stringify(r)]))}SNAP._cfg={settings:JSON.stringify(S.data.settings),content:JSON.stringify(S.data.content)}}
 async function sync(){
  if(!REAL)return true;
- const admin=S.user?.role==="admin",colls=admin?Object.keys(TABLES):["apps","inq"],ops=[];
+ const admin=S.user?.role==="admin",colls=admin?Object.keys(TABLES).filter(c=>c!=="emails"):["apps","inq","reqs"],ops=[];
  for(const c of colls){const [tb,k]=TABLES[c],cur=new Map((S.data[c]||[]).map(r=>[String(r[k]),r])),old=SNAP[c]||new Map(),up=[],ins=[],del=[];
   for(const [key,r] of cur){const js=JSON.stringify(r);if(!old.has(key))(admin?up:ins).push({id:key,data:r});else if(admin&&old.get(key)!==js)up.push({id:key,data:r})}
   if(admin)for(const key of old.keys())if(!cur.has(key))del.push(key);
@@ -408,17 +409,17 @@ async function setSession(session){S.dTab="overview";S.q="";
  if(!email){S.user=null;return}
  const {data:isAd}=await sb.rpc("is_admin");
  if(isAd){
-  const [students,certs,apps,inq,payments,admins,posts]=await Promise.all(["students","certs","apps","inq","payments","admins","posts"].map(fetchColl));
-  Object.assign(S.data,{students,certs,apps,inq,payments,admins,posts});
+  const [students,certs,apps,inq,payments,admins,posts,reqs,emails]=await Promise.all(["students","certs","apps","inq","payments","admins","posts","reqs","emails"].map(fetchColl));
+  Object.assign(S.data,{students,certs,apps,inq,payments,admins,posts,reqs,emails});
   const me=admins.find(a=>(a.email||"").toLowerCase()===email);
   S.user={role:"admin",email,name:me?.name||email,id:"ADM"};
  } else {
-  const [students,certs,payments]=await Promise.all(["students","certs","payments"].map(fetchColl));
-  Object.assign(S.data,{students,certs,payments});
+  const [students,certs,payments,reqs]=await Promise.all(["students","certs","payments","reqs"].map(fetchColl));
+  Object.assign(S.data,{students,certs,payments,reqs});
   const me=students.find(s=>(s.email||"").toLowerCase()===email);
   S.user=me&&me.status!=="suspended"?{role:"student",email,name:me.name,id:me.id}:{role:"pending",email,name:email,id:""};
  }}
-function clearPrivate(){Object.assign(S.data,{students:[],certs:[],apps:[],inq:[],payments:[],admins:[]});S.data.posts=(S.data.posts||[]).filter(p=>p.published!=="no")}
+function clearPrivate(){Object.assign(S.data,{students:[],certs:[],apps:[],inq:[],payments:[],admins:[],reqs:[],emails:[]});S.data.posts=(S.data.posts||[]).filter(p=>p.published!=="no")}
 async function boot(){
  if(!REAL){load();render();return}
  try{S.lang=localStorage.getItem(KEY+"-lang")||"ar"}catch(e){}
@@ -711,7 +712,7 @@ const videosAll=()=>(S.data.videos||[]).slice().sort((a,b)=>((+a.order||999)-(+b
 function vThumb(v){const y=ytId(v.url);return v.thumb||(y?`https://img.youtube.com/vi/${y}/hqdefault.jpg`:"")}
 
 /* portrait member card (whole card opens the profile) */
-personCard=function(p,big){const tr=p.cat==="trainer"?traineesOf(p.id).length:0;
+personCard=function(p,big){const tr=traineesOf(p.id).length;
  return `<a class="card mcard${big?" big":""}" href="#m-${esc(p.id)}">${photoBox(p,"mphoto")}
  <span class="mbody"><span class="pill ${p.cat==="leader"||p.cat==="board"?"hq":p.cat==="former"?"warn":"info"}">${t("rank_"+p.rank)}</span>
  <b class="mname">${esc(pname(p))}</b>
@@ -793,7 +794,7 @@ function certResult(no,found){
  const st=certStatus(c),cls={valid:"ok",revoked:"bad",expired:"warn"}[st],msg={valid:"v_valid",revoked:"v_revoked",expired:"v_expired"}[st];
  const p=prog(c.prog),o=office(c.office);
  return `<div class="cert-result"><div class="bar ${cls}">${st==="valid"?"✓":"!"} ${t(msg)}</div>
- <dl><dt>${t("cert_no")}</dt><dd class="mono">${esc(c.no)}</dd><dt>${t("holder")}</dt><dd>${esc(c.name)}</dd><dt>${t("kind")}</dt><dd>${t("kind_"+(c.kind||"certificate"))}</dd><dt>${c.prog&&!c.ctar?t("program"):t("specialty_t")}</dt><dd>${esc(certLabel(c))}</dd><dt>${t("issued")}</dt><dd>${fmtDate(c.issued)}</dd><dt>${t("expires")}</dt><dd>${c.expires?fmtDate(c.expires):"—"}</dd><dt>${t("office")}</dt><dd>${o?esc(L(o))+", "+esc(S.lang==="ar"?o.car:o.cen):"—"}</dd><dt>${t("accreditation")}</dt><dd><div class="accr-row">${accrLogos()}</div></dd></dl>
+ <dl><dt>${t("cert_no")}</dt><dd class="mono">${esc(c.no)}</dd><dt>${t("holder")}</dt><dd>${esc(c.name)}</dd><dt>${t("kind")}</dt><dd>${t("kind_"+(c.kind||"certificate"))}</dd><dt>${c.prog&&!c.ctar?t("program"):t("specialty_t")}</dt><dd>${esc(certLabel(c))}</dd>${c.issuer&&person(c.issuer)?`<dt>${t("issued_through")}</dt><dd><a href="#m-${esc(c.issuer)}">${esc(pname(person(c.issuer)))}</a> · ${t("rank_"+person(c.issuer).rank)}</dd>`:""}<dt>${t("issued")}</dt><dd>${c.issued?fmtDate(c.issued):"—"}</dd><dt>${t("expires")}</dt><dd>${c.expires?fmtDate(c.expires):"—"}</dd><dt>${t("office")}</dt><dd>${o?esc(L(o))+", "+esc(S.lang==="ar"?o.car:o.cen):"—"}</dd><dt>${t("accreditation")}</dt><dd><div class="accr-row">${accrLogos()}</div></dd></dl>
  ${st==="valid"?`<div style="padding:0 20px 20px"><button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(c.no)}">${t("view_cert")}</button></div>`:""}</div>`}
 V.verify=()=>`${pageHead("verify_title","verify_lead")}
 <section class="blk"><div class="wrap"><div class="verify-box">
@@ -874,7 +875,7 @@ function stuSelf(){return S.data.students.find(s=>s.id===S.user.id)||S.data.stud
 V.student=()=>{
  if(!S.user||S.user.role!=="student"){location.hash="login";return""}
  const me=stuSelf(),p=prog(me.prog),myCerts=S.data.certs.filter(c=>c.sid?c.sid===me.id:c.name===me.name),myPay=S.data.payments.filter(x=>x.sid===me.id),due=myPay.filter(x=>x.st==="due").reduce((a,b)=>a+(+b.amt||0),0);
- const items=[["overview","grid","d_overview"],["programs","book","d_programs"],["certs","cert","d_certs"],["pay","card","d_pay",myPay.filter(x=>x.st==="due").length||0],["profile","user","d_profile"]];
+ const iss=meIssuer(),items=[["overview","grid","d_overview"],...(iss?[["requests","file","d_requests",(S.data.reqs||[]).filter(r=>r.issuer===iss.id&&(r.status||"pending")==="pending").length||0],["mystudents","users","d_mystudents"]]:[]),["programs","book","d_programs"],["certs","cert","d_certs"],["pay","card","d_pay",myPay.filter(x=>x.st==="due").length||0],["profile","user","d_profile"]];
  const pr=+me.progress||0,nextP=S.data.programs.find(x=>x.track===p.track&&x.lvl===p.lvl+1);
  const course=`<div class="panel"><header><h3>${esc(L(p))}</h3>${stPillS(me.status)}</header><div class="body course">
   <div class="top-row"><span class="muted">${t("progress")}</span><b class="num">${pr}%</b></div><div class="prog"><i style="width:${pr}%"></i></div>
@@ -885,18 +886,182 @@ V.student=()=>{
  if(S.dTab==="overview")body=`<h2>${t("welcome")}, ${esc(me.name.split(" ")[0])}</h2>
   <div class="kpis"><div class="kpi"><span>${t("active_programs")}</span><b>1</b></div><div class="kpi"><span>${t("progress")}</span><b>${me.progress}%</b></div><div class="kpi"><span>${t("certs_earned")}</span><b>${myCerts.length}</b></div><div class="kpi"><span>${t("balance")}</span><b>${money(due)}</b></div></div>
   <div class="grid g2" style="align-items:start">${course}<div class="panel"><header><h3>${t("contact_title")}</h3></header><div class="body">${contactLines()}</div></div></div>`;
+ else if(S.dTab==="requests"&&iss)body=requestsView(iss);
+ else if(S.dTab==="mystudents"&&iss)body=myStudentsView(iss);
  else if(S.dTab==="programs")body=`<h2>${t("d_programs")}</h2>${course}${nextP?`<div class="card" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><b>${S.lang==="ar"?"الخطوة التالية في مسارك":"Next step on your track"}</b><p class="muted">${esc(L(nextP))}</p></div><button class="btn btn-gold btn-sm" data-act="apply" data-p="${esc(nextP.id)}">${t("apply")}</button></div>`:""}`;
  else if(S.dTab==="certs")body=`<h2>${t("d_certs")}</h2>${certList}`;
  else if(S.dTab==="pay")body=`<h2>${t("d_pay")}</h2>${payTbl}`;
  else body=`<h2>${t("d_profile")}</h2><form class="card form" id="pform" style="max-width:640px"><div class="two"><label class="f">${t("name")}<input id="p_name" value="${esc(me.name)}"></label><label class="f">${t("email")}<input id="p_email" value="${esc(me.email)}" disabled></label></div><div class="two"><label class="f">${t("country")}<input id="p_country" value="${esc(me.country)}"></label><label class="f">${t("program")}<input value="${esc(L(p))}" disabled></label></div><div><button class="btn btn-gold" type="submit">${t("save")}</button></div></form>`;
  return dashShell(items,body)};
 
+/* ---------- 2026-12: appointment certificates, issuer, certificate image/PDF, trainer requests, official email ---------- */
+Object.assign(I18N.en,{
+ kind_appointment:"Appointment certificate",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
+ can_issue:"May request certificates for students",can_issue_hint:"Approved trainers and presidents can request certificates for their students from their own portal.",
+ dl_png:"Download image (PNG)",dl_pdf:"Download PDF",preparing:"Preparing the certificate…",send_by_email:"Send by email",
+ d_requests:"Request certificates",d_mystudents:"My students",rq_intro:"Fill in your students' details. The administration reviews each request; once approved the certificate is issued and appears here for download.",
+ rq_common:"Course details (apply to all students)",rq_students:"Students",add_row:"Add student",remove:"Remove",rq_submit:"Send request",rq_sent:"Request sent. You will see the certificate here once it is approved.",
+ rq_mine:"My requests",rq_none:"No requests yet.",st_pending:"Under review",st_approved:"Approved",st_rejected:"Rejected",
+ a_requests:"Certificate requests",approve_all:"Approve all pending",approved_n:"Certificates issued",requested_by:"Requested by",
+ a_email:"Official email",em_to:"Recipients",em_mode_manual:"Type email addresses",em_mode_member:"One member",em_mode_cat:"A members section",em_mode_all:"All members with an email",
+ em_addresses:"Email addresses (comma or new line)",em_subject:"Subject",em_body:"Message",em_send:"Send email",em_sending:"Sending…",em_sent:"Sent",em_failed:"Failed",em_log:"Sent emails",em_none:"No emails sent yet.",
+ em_no_recips:"No valid email addresses were found for this choice.",em_count:"recipients",em_from:"From",em_not_ready:"Email sending isn't connected yet. Finish the Hostinger setup first.",
+ em_cert_subject:"Your certificate from the International Federation of Beauty Experts",
+ em_cert_body:"Dear {name},\n\nCongratulations. Your {kind} number {no} has been issued by the International Federation of Beauty Experts.\n\nYou can verify it at any time here:\n{link}\n\nWith our best wishes,\nInternational Federation of Beauty Experts",
+ sig_president:"Global President & Founder",sig_issuer:"Issued through",this_certifies:"This is to certify that",
+});
+Object.assign(I18N.ar,{
+ kind_appointment:"شهادة تعيين",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
+ can_issue:"مخوّل بطلب شهادات لطلابه",can_issue_hint:"المدربون والرؤساء المعتمدون يطلبون شهادات لطلابهم من بوابتهم الخاصة.",
+ dl_png:"تنزيل صورة PNG",dl_pdf:"تنزيل PDF",preparing:"جارٍ تجهيز الشهادة…",send_by_email:"إرسال بالبريد",
+ d_requests:"طلب شهادات",d_mystudents:"طلابي",rq_intro:"عبّئ بيانات طلابك. تراجع الإدارة كل طلب، وعند الموافقة تصدر الشهادة وتظهر هنا للتنزيل.",
+ rq_common:"بيانات الدورة (لكل الطلاب)",rq_students:"الطلاب",add_row:"إضافة طالب",remove:"حذف",rq_submit:"إرسال الطلب",rq_sent:"تم إرسال الطلب. ستظهر الشهادة هنا بعد الموافقة عليها.",
+ rq_mine:"طلباتي",rq_none:"لا توجد طلبات بعد.",st_pending:"قيد المراجعة",st_approved:"تمت الموافقة",st_rejected:"مرفوض",
+ a_requests:"طلبات الشهادات",approve_all:"الموافقة على كل الطلبات المعلّقة",approved_n:"شهادات صدرت",requested_by:"مقدّم الطلب",
+ a_email:"البريد الرسمي",em_to:"المستلمون",em_mode_manual:"كتابة عناوين البريد",em_mode_member:"عضو واحد",em_mode_cat:"قسم من الأعضاء",em_mode_all:"كل الأعضاء الذين لهم بريد",
+ em_addresses:"عناوين البريد (افصل بفاصلة أو سطر جديد)",em_subject:"الموضوع",em_body:"الرسالة",em_send:"إرسال البريد",em_sending:"جارٍ الإرسال…",em_sent:"أُرسلت",em_failed:"فشلت",em_log:"الرسائل المرسلة",em_none:"لم تُرسل أي رسالة بعد.",
+ em_no_recips:"لا توجد عناوين بريد صالحة لهذا الاختيار.",em_count:"مستلم",em_from:"المرسل",em_not_ready:"إرسال البريد غير مربوط بعد. أكمل إعداد Hostinger أولاً.",
+ em_cert_subject:"شهادتك من الاتحاد الدولي لخبراء التجميل",
+ em_cert_body:"السيد/ة {name}،\n\nتهانينا. صدرت لك {kind} رقم {no} من الاتحاد الدولي لخبراء التجميل.\n\nيمكنك التحقق منها في أي وقت عبر الرابط:\n{link}\n\nمع أطيب التمنيات،\nالاتحاد الدولي لخبراء التجميل",
+ sig_president:"الرئيس العالمي ومؤسس الاتحاد",sig_issuer:"صادرة عن طريق",this_certifies:"نشهد بأن",
+});
+CKINDS.push("appointment");
+const SITE=()=>"https://"+String(S.data.settings.website||"theifbe.com").replace(/^https?:\/\//,"").replace(/\/$/,"");
+const verifyLink=no=>SITE()+"/#verify-"+encodeURIComponent(no);
+const meIssuer=()=>{const me=S.user&&person(S.user.id);return me&&me.can_issue==="yes"?me:null};
+
+/* ---------- lazy libraries ---------- */
+const _libs={};
+function loadScript(src){return _libs[src]||(_libs[src]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{delete _libs[src];no(new Error("load "+src))};document.head.appendChild(s)}))}
+const QR_SRC="assets/js/vendor/qrcode.min.js",PDF_SRC="assets/js/vendor/jspdf.umd.min.js";
+function loadImg(src){return new Promise(ok=>{if(!src)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=src})}
+async function qrCanvas(text,size){await loadScript(QR_SRC);const d=document.createElement("div");d.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(d);
+ new QRCode(d,{text,width:size,height:size,colorDark:"#06235C",colorLight:"#FFFFFF",correctLevel:QRCode.CorrectLevel.M});const c=d.querySelector("canvas");const out=document.createElement("canvas");out.width=out.height=size;out.getContext("2d").drawImage(c,0,0);d.remove();return out}
+
+/* ---------- certificate artwork (2000 x 1414, A4 landscape) ---------- */
+const CERT_TXT={certificate:["Professional Certificate","has fulfilled all requirements and is hereby awarded"],accreditation:["Certificate of Accreditation","is hereby accredited as"],membership:["Certificate of Membership","is hereby admitted as a member of the Federation"],presidency:["Certificate of Presidency","is hereby appointed as"],board:["Board Membership Certificate","is hereby appointed a member of the Global Board of Directors"],appointment:["Certificate of Appointment","is hereby appointed as"]};
+function fitText(x,txt,maxW,size,font){let s=size;do{x.font=font.replace("{s}",s);if(x.measureText(txt).width<=maxW)break;s-=2}while(s>14);return s}
+async function renderCert(c){
+ const W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ try{await Promise.all(["700 60px Cinzel","600 60px Cinzel","800 60px Cairo","700 60px Cairo","500 40px Cairo"].map(f=>document.fonts.load(f)))}catch(e){}
+ const k=c.kind||"certificate",[kEn,line]=CERT_TXT[k]||CERT_TXT.certificate,kAr=I18N.ar["cd_"+k]||I18N.ar["kind_"+k]||"";
+ const p=c.prog?S.data.programs.find(z=>z.id===c.prog):null,tEn=c.cten||(p?p.en:""),tAr=c.ctar||(p?p.ar:"");
+ const iss=c.issuer?person(c.issuer):null,pres=(S.data.people||[]).find(z=>z.rank==="global_president");
+ const [lg,...acc]=await Promise.all([loadImg(logo()),...ACCR_KEYS.map(a=>loadImg(accrLogo(a)))]);
+ let qr=null;try{qr=await qrCanvas(verifyLink(c.no),220)}catch(e){}
+ // ground and frames
+ x.fillStyle="#FFFDF8";x.fillRect(0,0,W,H);
+ const g=x.createRadialGradient(W/2,H*.42,80,W/2,H*.42,900);g.addColorStop(0,"rgba(92,200,245,.10)");g.addColorStop(1,"rgba(92,200,245,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="#06235C";x.fillRect(0,0,W,30);x.fillRect(0,H-30,W,30);x.fillRect(0,0,30,H);x.fillRect(W-30,0,30,H);
+ [["#1E6FD9",0],["#29A9E8",.25],["#F28A1B",.5],["#E0261B",.75]].forEach(([col,o])=>{x.fillStyle=col;x.fillRect(30+o*(W-60),30,(W-60)/4,10);x.fillRect(30+o*(W-60),H-40,(W-60)/4,10)});
+ x.strokeStyle="#29A9E8";x.lineWidth=4;x.strokeRect(62,72,W-124,H-144);x.strokeStyle="rgba(6,35,92,.35)";x.lineWidth=1.5;x.strokeRect(74,84,W-148,H-168);
+ // watermark
+ if(lg){x.globalAlpha=.06;x.drawImage(lg,W/2-380,H/2-330,760,760);x.globalAlpha=1}
+ if(lg)x.drawImage(lg,W/2-105,105,210,210);
+ x.textAlign="center";x.textBaseline="alphabetic";
+ x.fillStyle="#06235C";x.font="700 50px Cinzel, Georgia, serif";x.fillText("INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",W/2,375);
+ x.direction="rtl";x.font="700 40px Cairo, Tahoma, sans-serif";x.fillStyle="#0E5BD8";x.fillText("الاتحاد الدولي لخبراء التجميل",W/2,428);x.direction="ltr";
+ x.fillStyle="#C9500A";x.font="600 56px Cinzel, Georgia, serif";x.fillText(kEn,W/2,515);
+ x.direction="rtl";x.font="700 42px Cairo, Tahoma, sans-serif";x.fillText(kAr,W/2,572);x.direction="ltr";
+ x.fillStyle="#55627E";x.font="500 28px Cairo, Tahoma, sans-serif";x.fillText("This is to certify that  ·  نشهد بأن",W/2,640);
+ const nm=c.name||"";const ns=fitText(x,nm,1500,86,"800 {s}px Cairo, Tahoma, sans-serif");x.fillStyle="#06235C";x.direction=/[؀-ۿ]/.test(nm)?"rtl":"ltr";x.font=`800 ${ns}px Cairo, Tahoma, sans-serif`;x.fillText(nm,W/2,738);x.direction="ltr";
+ x.strokeStyle="#29A9E8";x.lineWidth=2;x.beginPath();x.moveTo(W/2-480,768);x.lineTo(W/2+480,768);x.stroke();
+ x.fillStyle="#3D5570";x.font="500 30px Cairo, Tahoma, sans-serif";x.fillText(line,W/2,820);
+ let y=890;
+ if(tEn||tAr){const tt=[tEn,tAr].filter(Boolean).join("  ·  ");const ts=fitText(x,tt,1560,46,"700 {s}px Cairo, Tahoma, sans-serif");x.fillStyle="#0E5BD8";x.font=`700 ${ts}px Cairo, Tahoma, sans-serif`;x.fillText(tt,W/2,y);y+=58}
+ if(iss){x.fillStyle="#3D5570";x.font="500 28px Cairo, Tahoma, sans-serif";const ia=`صادرة عن طريق: ${iss.ar||iss.en||""} — ${I18N.ar["rank_"+iss.rank]||""}`,ie=`Issued through: ${iss.en||iss.ar||""} — ${I18N.en["rank_"+iss.rank]||""}`;x.direction="rtl";fitText(x,ia,1500,28,"600 {s}px Cairo, Tahoma, sans-serif");x.fillText(ia,W/2,y);x.direction="ltr";y+=38;fitText(x,ie,1500,24,"500 {s}px Cairo, Tahoma, sans-serif");x.fillText(ie,W/2,y);y+=36}
+ // accreditation logos
+ const ah=92,aw=150,gap=34,tw=acc.length*aw+(acc.length-1)*gap,ay=Math.max(1010,y+10);let ax=W/2-tw/2;
+ acc.forEach(im=>{if(!im)return;const r=Math.min(aw/im.width,ah/im.height),w=im.width*r,h=im.height*r;x.fillStyle="#fff";x.fillRect(ax-6,ay-6,aw+12,ah+12);x.drawImage(im,ax+(aw-w)/2,ay+(ah-h)/2,w,h);ax+=aw+gap});
+ // bottom: signature (left), details (center), QR (right)
+ x.strokeStyle="#06235C";x.lineWidth=2;x.beginPath();x.moveTo(170,1225);x.lineTo(620,1225);x.stroke();
+ x.fillStyle="#06235C";x.font="700 30px Cairo, Tahoma, sans-serif";x.fillText(pres?pname(pres):"",395,1210);
+ x.font="500 22px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Global President & Founder",395,1258);x.direction="rtl";x.fillText("الرئيس العالمي ومؤسس الاتحاد",395,1290);x.direction="ltr";
+ x.fillStyle="#06235C";x.font="700 34px Cairo, Tahoma, sans-serif";x.fillText(c.no||"",W/2,1190);
+ x.font="500 24px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Certificate No. · رقم الشهادة",W/2,1222);
+ x.fillStyle="#06235C";x.font="600 28px Cairo, Tahoma, sans-serif";x.fillText(c.issued?fmtDateEn(c.issued):"—",W/2,1270);
+ x.font="500 22px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Date of issue · تاريخ الإصدار",W/2,1300);
+ if(qr){x.fillStyle="#fff";x.fillRect(1600,1070,236,236);x.drawImage(qr,1608,1078,220,220);x.font="500 20px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText(SITE().replace("https://","")+" · Verify",1718,1335)}
+ return cv}
+const fmtDateEn=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
+function certFile(c,ext){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+"."+ext)}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)}
+async function openCert(c,opts={}){
+ modal(`<div class="certview"><div class="cv-stage" id="cvStage"><p class="muted" style="padding:40px;text-align:center">${t("preparing")}</p></div>
+ ${opts.download?`<div class="cv-actions"><button class="btn btn-gold" type="button" data-act="cvpng">${ico("file",16)} ${t("dl_png")}</button><button class="btn btn-royal" type="button" data-act="cvpdf">${ico("file",16)} ${t("dl_pdf")}</button>${opts.email?`<button class="btn btn-ghost" type="button" data-act="cvmail">${t("send_by_email")}</button>`:""}</div>`:""}</div>`);
+ S.cvCert=c;document.querySelectorAll(".cv-actions [data-act]").forEach(btn=>btn.onclick=()=>{const k=btn.dataset.act;
+  if(k==="cvpng"&&S.cvCanvas)S.cvCanvas.toBlob(bl=>dlBlob(bl,certFile(S.cvCert,"png")),"image/png");
+  if(k==="cvpdf")certPdf().catch(err=>toast(err.message));
+  if(k==="cvmail")mailCert(S.cvCert)});
+ try{const cv=await renderCert(c);S.cvCanvas=cv;const st=document.getElementById("cvStage");if(st&&S.cvCert===c){st.innerHTML="";const im=new Image();im.src=cv.toDataURL("image/jpeg",.9);im.alt=c.no;st.appendChild(im)}}catch(e){console.error(e);const st=document.getElementById("cvStage");if(st)st.innerHTML=certDoc(c)}}
+async function certPdf(){const c=S.cvCert,cv=S.cvCanvas;if(!cv)return;await loadScript(PDF_SRC);const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",0,0,w,h);pdf.save(certFile(c,"pdf"))}
+
+/* ---------- trainer / president request portal ---------- */
+function rqRow(i){return `<div class="rq-row" data-i="${i}"><input class="rq_ar" placeholder="${t("trainee_name")}" required dir="rtl"><input class="rq_en" placeholder="${t("name_en")}" dir="ltr"><input class="rq_country" placeholder="${t("country")}"><input class="rq_email" type="email" placeholder="${t("email")}" dir="ltr"><button type="button" class="btn btn-ghost btn-sm" data-act="rqdel">${t("remove")}</button></div>`}
+const rqStatus=r=>`<span class="pill ${r.status==="approved"?"ok":r.status==="rejected"?"bad":"warn"}">${t("st_"+(r.status||"pending"))}</span>`;
+function requestsView(me){const mine=(S.data.reqs||[]).filter(r=>r.issuer===me.id).slice().reverse();
+ return `<h2>${t("d_requests")}</h2><p class="muted">${t("rq_intro")}</p>
+ <form class="panel" id="rqform"><div class="body form">
+  <b>${t("rq_common")}</b>
+  <div class="two"><label class="f">${t("kind")}<select id="rq_kind">${["certificate","accreditation","membership"].map(k=>`<option value="${k}">${t("kind_"+k)}</option>`).join("")}</select></label><label class="f">${t("date")}<input id="rq_date" type="date" value="${TODAY}"></label></div>
+  <div class="two"><label class="f">${t("course")}<input id="rq_course_ar" required dir="rtl"></label><label class="f">${t("course")} (EN)<input id="rq_course_en" dir="ltr"></label></div>
+  <b style="margin-top:8px">${t("rq_students")}</b><div id="rqRows" class="rq-rows">${rqRow(0)}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" data-act="rqadd">+ ${t("add_row")}</button><button class="btn btn-gold" type="submit">${t("rq_submit")}</button></div>
+ </div></form>
+ <div class="panel"><header><h3>${t("rq_mine")}</h3></header>${mine.length?`<div class="tbl-wrap"><table><thead><tr><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("date")}</th><th>${t("status")}</th><th>${t("cert_no")}</th><th></th></tr></thead><tbody>${mine.map(r=>`<tr><td><b>${esc(r.ar)}</b></td><td>${esc(r.course_ar||"")}</td><td>${fmtDate(r.date)}</td><td>${rqStatus(r)}</td><td class="mono">${esc(r.certno||"—")}</td><td>${r.status==="approved"&&r.cert?`<button class="btn btn-gold btn-sm" data-act="rqcert" data-id="${esc(r.id)}">${t("view_cert")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="body"><p class="muted">${t("rq_none")}</p></div>`}</div>`}
+function myStudentsView(me){const trs=traineesOf(me.id);
+ return `<h2>${t("d_mystudents")}</h2>${trs.length?`<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>#</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("country")}</th><th>${t("date")}</th><th>${t("cert_no")}</th></tr></thead><tbody>${trs.map((x,i)=>`<tr><td class="num muted">${i+1}</td><td><b>${esc(LX(x,"en","ar"))}</b></td><td>${esc(LX(x,"course_en","course_ar"))}</td><td>${esc(x.country||"—")}</td><td>${x.date?fmtDate(x.date):"—"}</td><td>${x.certno?`<a class="mono" href="#verify-${encodeURIComponent(x.certno)}">${esc(x.certno)}</a>`:"—"}</td></tr>`).join("")}</tbody></table></div></div>`:`<p class="muted">${t("no_trainees")}</p>`}`}
+
+/* admin: approve requests */
+function approveRequest(r){if(!r||r.status==="approved")return;const D=S.data;
+ const cert={no:nextCertNo(({certificate:"C",accreditation:"ACC",membership:"MEM"})[r.kind]||"C",r.date||TODAY),kind:r.kind||"certificate",sid:"",name:r.ar,prog:"",ctar:r.course_ar||"",cten:r.course_en||"",issuer:r.issuer,office:D.offices[0]?.id,issued:r.date||TODAY,expires:"",status:"valid"};
+ D.certs.push(cert);
+ D.trainees.push({id:uid("TR-"),trainer:r.issuer,ar:r.ar,en:r.en||"",course_ar:r.course_ar||"",course_en:r.course_en||"",country:r.country||"",date:r.date||TODAY,certno:cert.no});
+ Object.assign(r,{status:"approved",certno:cert.no,cert:{no:cert.no,kind:cert.kind,name:cert.name,ctar:cert.ctar,cten:cert.cten,issuer:cert.issuer,issued:cert.issued,status:"valid"}})}
+function requestsAdmin(){const D=S.data,f=S.arf||"pending",list=D.reqs.map((r,i)=>[r,i]).filter(([r])=>f==="all"||(r.status||"pending")===f).reverse(),np=D.reqs.filter(r=>(r.status||"pending")==="pending").length;
+ return `<h2>${t("a_requests")}</h2><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="tabs" style="margin:0">${["pending","approved","rejected","all"].map(k=>`<button type="button" class="${k===f?"on":""}" data-act="arf" data-f="${k}">${k==="all"?t("all"):t("st_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.reqs.length:D.reqs.filter(r=>(r.status||"pending")===k).length}</span></button>`).join("")}</div>${np?`<button class="btn btn-gold btn-sm" data-act="rqall">${t("approve_all")} (${np})</button>`:""}</div>
+ <div class="panel"><div class="tbl-wrap"><table><thead><tr><th>${t("requested_by")}</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("kind")}</th><th>${t("date")}</th><th>${t("status")}</th><th></th></tr></thead><tbody>${list.length?list.map(([r,i])=>`<tr><td>${esc(pname(person(r.issuer))||"—")}</td><td><b>${esc(r.ar)}</b>${r.email?`<div class="muted mono" style="font-size:.78rem">${esc(r.email)}</div>`:""}</td><td>${esc(r.course_ar||"")}</td><td>${t("kind_"+(r.kind||"certificate"))}</td><td>${fmtDate(r.date)}</td><td>${rqStatus(r)}${r.certno?`<div class="mono muted" style="font-size:.78rem">${esc(r.certno)}</div>`:""}</td><td><div class="act">${(r.status||"pending")==="pending"?`<button class="btn btn-gold btn-sm" data-act="rqok" data-i="${i}">${t("approve")}</button><button class="btn btn-ghost btn-sm" data-act="rqno" data-i="${i}">${t("reject")}</button>`:""}${r.certno?`<button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(r.certno)}">${t("view")}</button>`:""}<button class="btn btn-danger btn-sm" data-act="del" data-coll="reqs" data-idx="${i}">${t("del")}</button></div></td></tr>`).join(""):`<tr><td colspan="7" class="muted">${t("no_results")}</td></tr>`}</tbody></table></div></div>`}
+
+/* ---------- official email ---------- */
+const EMRX=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function memberEmail(pid){const st=(S.data.students||[]).find(s=>s.id===pid);return st&&EMRX.test(st.email||"")?st.email:""}
+function emailRecipients(){const m=S.em.mode;
+ if(m==="manual")return [...new Set(String(S.em.addresses||"").split(/[\s,;]+/).map(s=>s.trim()).filter(s=>EMRX.test(s)))];
+ if(m==="member"){const e=memberEmail(S.em.member);return e?[e]:[]}
+ const ppl=(S.data.people||[]).filter(p=>m==="all"||p.cat===S.em.cat);
+ return [...new Set(ppl.map(p=>memberEmail(p.id)).filter(Boolean))]}
+function emailView(){S.em=S.em||{mode:"manual",cat:"leader",member:"",addresses:"",subject:"",body:""};const e=S.em,rc=emailRecipients(),withMail=sortPeople((S.data.people||[]).filter(p=>memberEmail(p.id)));
+ const log=(S.data.emails||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
+ return `<h2>${t("a_email")}</h2>
+ <form class="panel" id="emform"><div class="body form">
+  <div class="note">${t("em_from")}: <b class="mono">${esc(S.data.settings.email||"info@theifbe.com")}</b></div>
+  <label class="f">${t("em_to")}<select id="em_mode">${["manual","member","cat","all"].map(k=>`<option value="${k}" ${e.mode===k?"selected":""}>${t("em_mode_"+k)}</option>`).join("")}</select></label>
+  ${e.mode==="manual"?`<label class="f">${t("em_addresses")}<textarea id="em_addresses" rows="3" dir="ltr">${esc(e.addresses)}</textarea></label>`:""}
+  ${e.mode==="member"?`<label class="f">${t("member")}<select id="em_member"><option value="">—</option>${withMail.map(p=>`<option value="${esc(p.id)}" ${e.member===p.id?"selected":""}>${esc(pname(p))} — ${esc(memberEmail(p.id))}</option>`).join("")}</select></label>`:""}
+  ${e.mode==="cat"?`<label class="f">${t("category")}<select id="em_cat">${PCATS.map(k=>`<option value="${k}" ${e.cat===k?"selected":""}>${t("cat_"+k)}</option>`).join("")}</select></label>`:""}
+  <p class="muted" style="font-size:.88rem">${rc.length?`<span class="num">${rc.length}</span> ${t("em_count")}: <span class="mono" dir="ltr">${esc(rc.slice(0,6).join(", "))}${rc.length>6?" …":""}</span>`:t("em_no_recips")}</p>
+  <label class="f">${t("em_subject")}<input id="em_subject" required value="${esc(e.subject)}"></label>
+  <label class="f">${t("em_body")}<textarea id="em_body" rows="9" required>${esc(e.body)}</textarea></label>
+  <div><button class="btn btn-gold" type="submit" ${rc.length?"":"disabled"}>${t("em_send")}</button></div>
+ </div></form>
+ <div class="panel"><header><h3>${t("em_log")}</h3></header>${log.length?`<div class="tbl-wrap"><table><thead><tr><th>${t("date")}</th><th>${t("em_subject")}</th><th>${t("em_to")}</th><th>${t("em_sent")}</th><th>${t("em_failed")}</th></tr></thead><tbody>${log.map(m=>`<tr><td class="num">${esc(String(m.date||"").slice(0,16).replace("T"," "))}</td><td><b>${esc(m.subject)}</b></td><td class="mono" dir="ltr" style="font-size:.8rem">${esc((m.to||[]).slice(0,3).join(", "))}${(m.to||[]).length>3?" +"+((m.to||[]).length-3):""}</td><td class="num">${m.sent||0}</td><td class="num">${m.failed||0}</td></tr>`).join("")}</tbody></table></div>`:`<div class="body"><p class="muted">${t("em_none")}</p></div>`}</div>`}
+async function sendEmail(){const e=S.em,to=emailRecipients();if(!to.length){toast(t("em_no_recips"));return}
+ const btn=document.querySelector("#emform [type=submit]");if(btn){btn.disabled=true;btn.textContent=t("em_sending")}
+ try{const {data,error}=await sb.functions.invoke("send-email",{body:{to,subject:e.subject,text:e.body,fromName:"IFBE — الاتحاد الدولي لخبراء التجميل"}});
+  if(error){let msg=error.message;try{const j=await error.context.json();msg=j.error||msg}catch(_){}toast(msg==="smtp_not_configured"?t("em_not_ready"):t("em_failed")+": "+msg)}
+  else{toast(`${t("em_sent")}: ${data.sent} · ${t("em_failed")}: ${data.failed}`);S.data.emails=await fetchColl("emails");snap();if(data.sent){e.subject="";e.body=""}}}
+ catch(err){toast(t("em_failed")+": "+err.message)}
+ render()}
+function mailCert(c){const pid=c.sid,to=pid?memberEmail(pid):"",rq=(S.data.reqs||[]).find(r=>r.certno===c.no);const addr=to||(rq&&rq.email)||"";
+ S.em={mode:"manual",cat:"leader",member:"",addresses:addr,subject:t("em_cert_subject"),body:t("em_cert_body").replace("{name}",c.name||"").replace("{kind}",t("kind_"+(c.kind||"certificate"))).replace("{no}",c.no).replace("{link}",verifyLink(c.no))};
+ closeModal();S.dTab="email";location.hash="admin";render()}
+
 /* ---------- admin: generic CRUD ---------- */
 const F=(k,l,ty="text",o,ol,extra={})=>({k,l,ty,o,ol,...extra});
 const SCHEMA={
  students:{title:"a_students",f:[F("id","ID"),F("name","name","text",0,0,{req:1}),F("email","email","text",0,0,{req:1}),F("country","country"),F("prog","program","prog"),F("status","status","select",["active","graduated","suspended"]),F("progress","progress","number"),F("joined","date","date")],
   auto:it=>{if(!it.id)it.id=uid("S-");if(!it.joined)it.joined=TODAY}},
- certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("name","holder","text",0,0,{req:1}),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
+ certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("issuer","issued_through","member"),F("name","holder","text",0,0,{req:1}),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
   auto:it=>{if(!it.no)it.no=nextCertNo(it.prog||({accreditation:"ACC",membership:"MEM",presidency:"PRS",board:"BRD"})[it.kind],it.issued);if(!it.issued)it.issued=TODAY;if(it.sid&&!it.name){const st=person(it.sid);if(st)it.name=pname(st)}}},
  programs:{title:"a_programs",f:[F("id","code","text",0,0,{req:1}),F("track","track","select",[1,2,3],"track"),F("lvl","lvl","number"),F("price","price","number"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("wen","who_en","text",0,0,{dir:"ltr"}),F("war","who_ar","text",0,0,{dir:"rtl"}),F("oen","out_en","text",0,0,{dir:"ltr"}),F("oar","out_ar","text",0,0,{dir:"rtl"})]},
  services:{title:"a_services",auto:it=>{it.id=uid("SV-")},f:[F("ic","icon","select",["train","cert","strat","salon","lead","cpd","verify","book","users","cal","globe","star","sparkle","hanger","brush","scissors","drop","news"],"raw"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("len","list_en","lines",0,0,{dir:"ltr"}),F("lar","list_ar","lines",0,0,{dir:"rtl"})]},
@@ -905,7 +1070,7 @@ const SCHEMA={
  payments:{title:"a_payments",f:[F("inv","invoice"),F("sid","member","member"),F("en","desc_en","text",0,0,{dir:"ltr"}),F("ar","desc_ar","text",0,0,{dir:"rtl"}),F("amt","amount","number"),F("date","date","date"),F("st","status","select",["paid","due","pending"])],
   auto:it=>{if(!it.inv)it.inv="INV-"+TODAY.slice(0,4)+"-"+String(1000+Math.floor(Math.random()*9000))}},
  admins:{title:"a_admins",f:[F("name","name","text",0,0,{req:1}),F("email","email","text",0,0,{req:1,dir:"ltr"})]},
- people:{title:"a_people",f:[F("cat","category","select",PCATS,"pcat"),F("rank","rank","select",RANK_ORDER,"rank"),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("tar","specialty_t","text",0,0,{dir:"rtl"}),F("ten","specialty_t","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("car","country_ar","text",0,0,{dir:"rtl"}),F("cen","country_en","text",0,0,{dir:"ltr"}),F("certno","cert_short","text",0,0,{dir:"ltr"}),F("order","order","number"),F("bioar","bio_ar","textarea",0,0,{dir:"rtl",rows:4}),F("bioen","bio_en","textarea",0,0,{dir:"ltr",rows:4}),F("photo","photo","image",0,0,{max:720}),
+ people:{title:"a_people",f:[F("cat","category","select",PCATS,"pcat"),F("rank","rank","select",RANK_ORDER,"rank"),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("tar","specialty_t","text",0,0,{dir:"rtl"}),F("ten","specialty_t","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("car","country_ar","text",0,0,{dir:"rtl"}),F("cen","country_en","text",0,0,{dir:"ltr"}),F("certno","cert_short","text",0,0,{dir:"ltr"}),F("can_issue","can_issue","select",["no","yes"],"yn"),F("order","order","number"),F("bioar","bio_ar","textarea",0,0,{dir:"rtl",rows:4}),F("bioen","bio_en","textarea",0,0,{dir:"ltr",rows:4}),F("photo","photo","image",0,0,{max:720}),
   F("acc_email","acc_email","text",0,0,{dir:"ltr",sec:"account"}),F("acc_prog","acc_prog","prog",0,0,{opt0:1}),F("acc_status","acc_status","select",["active","graduated","suspended"]),F("acc_progress","acc_progress","number")],
   auto:it=>{it.id=uid("P-")}},
  trainees:{title:"a_trainees",f:[F("trainer","trainer","trainer"),F("ar","trainee_name","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("course_ar","course","text",0,0,{dir:"rtl"}),F("course_en","course","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("country","country"),F("date","date","date"),F("certno","cert_no","text",0,0,{dir:"ltr"})],
@@ -930,7 +1095,7 @@ function editModal(coll,idx){
   if(f.ty==="image"){full=true;inp=`<div class="img-up"><img id="${id}_pv" src="${esc(v)}" alt=""${v?"":" hidden"}><input type="hidden" id="${id}" value="${esc(v)}"><label class="btn btn-ghost btn-sm" style="cursor:pointer">${t("upload_img")}<input class="imgUp" data-target="${id}" data-max="${f.max||800}" type="file" accept="image/*" hidden></label><button type="button" class="btn btn-danger btn-sm" data-act="imgclear" data-target="${id}">${t("remove_img")}</button></div>`}
   else if(f.ty==="textarea"||f.ty==="lines"){full=true;inp=`<textarea id="${id}" rows="${f.rows||(f.ty==="lines"?4:3)}"${dir}>${esc(f.ty==="lines"?(v||[]).join("\n"):v)}</textarea>`}
   else if(["select","prog","office","student","member","trainer"].includes(f.ty)){
-   let opts=f.ty==="prog"?S.data.programs.map(p=>[p.id,L(p)]):f.ty==="office"?S.data.offices.map(o=>[o.id,L(o)]):f.ty==="member"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="trainer"?sortPeople((S.data.people||[]).filter(p=>p.cat==="trainer"||p.cat==="consultant"||p.cat==="leader")).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="student"?S.data.students.map(s=>[s.id,s.id+" — "+s.name]):(f.k==="rank"&&it.cat&&RANKS[it.cat]?RANKS[it.cat]:f.o).map(x=>[x,optLabel(f.ol,x)]);
+   let opts=f.ty==="prog"?S.data.programs.map(p=>[p.id,L(p)]):f.ty==="office"?S.data.offices.map(o=>[o.id,L(o)]):f.ty==="member"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="trainer"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="student"?S.data.students.map(s=>[s.id,s.id+" — "+s.name]):(f.k==="rank"&&it.cat&&RANKS[it.cat]?RANKS[it.cat]:f.o).map(x=>[x,optLabel(f.ol,x)]);
    if(f.opt0||f.ty==="member")opts=[["",t("none")],...opts];
    inp=`<select id="${id}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?"selected":""}>${esc(b)}</option>`).join("")}</select>`}
   else inp=`<input id="${id}" type="${f.ty==="number"?"number":f.ty==="date"?"date":"text"}"${f.ty==="number"?' step="any"':""} value="${esc(v)}"${f.req?" required":""}${dir}>`;
@@ -1017,7 +1182,7 @@ function settingsView(){
 V.admin=()=>{
  if(!S.user||S.user.role!=="admin"){location.hash="login";return""}
  const D=S.data,newApps=D.apps.filter(a=>a.status==="new").length,newInq=D.inq.filter(i=>!i.read).length;
- const items=[["overview","grid","d_overview"],["content","pen","a_content"],["people","users","a_people"],["certs","cert","a_certs"],["trainees","book","a_trainees"],["videos","play","a_videos"],["posts","news","a_posts"],["gallery","hanger","a_gallery"],["programs","book","a_programs"],["services","layers","a_services"],["offices","pin","a_offices"],["apps","file","a_apps",newApps],["inq","inbox","a_inq",newInq],["payments","card","a_payments"],["admins","shield","a_admins"],["settings","gear","a_settings"]];
+ const items=[["overview","grid","d_overview"],["content","pen","a_content"],["people","users","a_people"],["certs","cert","a_certs"],["requests","file","a_requests",(S.data.reqs||[]).filter(r=>(r.status||"pending")==="pending").length],["email","mail","a_email"],["trainees","book","a_trainees"],["videos","play","a_videos"],["posts","news","a_posts"],["gallery","hanger","a_gallery"],["programs","book","a_programs"],["services","layers","a_services"],["offices","pin","a_offices"],["apps","file","a_apps",newApps],["inq","inbox","a_inq",newInq],["payments","card","a_payments"],["admins","shield","a_admins"],["settings","gear","a_settings"]];
  const stPill=s=>`<span class="pill ${({valid:"ok",graduated:"ok",approved:"ok",paid:"ok",revoked:"bad",rejected:"bad",suspended:"bad",expired:"warn",due:"warn",new:"warn",pending:"warn"})[s]||"info"}">${t(s)}</span>`;
  let body="";
  if(S.dTab==="overview"){
@@ -1037,12 +1202,14 @@ V.admin=()=>{
   </div></div></div>
   <div class="panel"><header><h3>${t("a_programs")}</h3></header><div class="tbl-wrap"><table><thead><tr><th>${t("program")}</th><th>${t("track")}</th><th>${t("a_students")}</th><th>${t("a_certs")}</th></tr></thead><tbody>${D.programs.map(p=>`<tr><td><b>${esc(L(p))}</b></td><td>${optLabel("track",p.track)}</td><td class="num">${D.students.filter(s=>s.prog===p.id).length}</td><td class="num">${D.certs.filter(c=>c.prog===p.id).length}</td></tr>`).join("")}</tbody></table></div></div>`}
  else if(S.dTab==="content")body=contentEditor();
- else if(S.dTab==="people"){const pc=S.apc||"all";body=`<h2>${t("a_people")}</h2><div class="tabs" style="margin:0">${["all",...PCATS].map(k=>`<button type="button" class="${k===pc?"on":""}" data-act="apc" data-c="${k}">${k==="all"?t("all"):t("cat_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.people.length:D.people.filter(p=>p.cat===k).length}</span></button>`).join("")}</div>`+crud("people",[["photo",p=>photoBox(p,"tav")],["name",p=>`<b>${esc(p.ar||p.en)}</b>${p.en&&p.ar?`<div class="muted" style="font-size:.8rem">${esc(p.en)}</div>`:""}`],["category",p=>t("cat_"+p.cat)],["rank",p=>`<span class="pill info">${t("rank_"+p.rank)}</span>`],["country",p=>esc(p.car||p.cen||"—")],["account",p=>D.students.some(x=>x.id===p.id)?`<span class="pill ok">${t("has_account")}</span>`:"—"]],{filter:p=>pc==="all"||p.cat===pc,preset:pc!=="all"?{cat:pc,rank:RANKS[pc][0]}:null,extra:p=>`<a class="btn btn-ghost btn-sm" href="#m-${esc(p.id)}">${t("view")}</a><button class="btn btn-ghost btn-sm" data-act="issuefor" data-id="${esc(p.id)}">${t("issue_cert")}</button>${p.cat==="trainer"||traineesOf(p.id).length?`<button class="btn btn-ghost btn-sm" data-act="trof" data-id="${esc(p.id)}">${t("trainees")} (${traineesOf(p.id).length})</button>`:""}`})}
- else if(S.dTab==="trainees"){const tr=S.atr||"all",trs=sortPeople(D.people.filter(p=>p.cat==="trainer"||D.trainees.some(x=>x.trainer===p.id)));body=`<h2>${t("a_trainees")}</h2><div class="chips">${[["all",t("all_trainers")],...trs.map(p=>[p.id,pname(p)])].map(([k,l])=>`<button type="button" class="${k===tr?"on":""}" data-act="atr" data-id="${esc(k)}">${esc(l)} <span class="num" style="opacity:.7">${k==="all"?D.trainees.length:traineesOf(k).length}</span></button>`).join("")}</div>`+crud("trainees",[["trainee_name",x=>`<b>${esc(x.ar||x.en)}</b>`],["trainer",x=>esc(pname(person(x.trainer))||"—")],["course",x=>esc(x.course_ar||x.course_en||"—")],["date",x=>x.date?fmtDate(x.date):"—"],["cert_no",x=>`<span class="mono">${esc(x.certno||"—")}</span>`]],{filter:x=>tr==="all"||x.trainer===tr,preset:tr!=="all"?{trainer:tr}:null})}
+ else if(S.dTab==="people"){const pc=S.apc||"all";body=`<h2>${t("a_people")}</h2><div class="tabs" style="margin:0">${["all",...PCATS].map(k=>`<button type="button" class="${k===pc?"on":""}" data-act="apc" data-c="${k}">${k==="all"?t("all"):t("cat_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.people.length:D.people.filter(p=>p.cat===k).length}</span></button>`).join("")}</div>`+crud("people",[["photo",p=>photoBox(p,"tav")],["name",p=>`<b>${esc(p.ar||p.en)}</b>${p.en&&p.ar?`<div class="muted" style="font-size:.8rem">${esc(p.en)}</div>`:""}`],["category",p=>t("cat_"+p.cat)],["rank",p=>`<span class="pill info">${t("rank_"+p.rank)}</span>`],["country",p=>esc(p.car||p.cen||"—")],["account",p=>D.students.some(x=>x.id===p.id)?`<span class="pill ok">${t("has_account")}</span>`:"—"]],{filter:p=>pc==="all"||p.cat===pc,preset:pc!=="all"?{cat:pc,rank:RANKS[pc][0]}:null,extra:p=>`<a class="btn btn-ghost btn-sm" href="#m-${esc(p.id)}">${t("view")}</a><button class="btn btn-ghost btn-sm" data-act="issuefor" data-id="${esc(p.id)}">${t("issue_cert")}</button><button class="btn btn-ghost btn-sm" data-act="trof" data-id="${esc(p.id)}">${t("trainees")} (${traineesOf(p.id).length})</button>`})}
+ else if(S.dTab==="trainees"){const tr=S.atr||"all",trs=sortPeople(D.people.filter(p=>p.can_issue==="yes"||D.trainees.some(x=>x.trainer===p.id)));body=`<h2>${t("a_trainees")}</h2><div class="chips">${[["all",t("all_trainers")],...trs.map(p=>[p.id,pname(p)])].map(([k,l])=>`<button type="button" class="${k===tr?"on":""}" data-act="atr" data-id="${esc(k)}">${esc(l)} <span class="num" style="opacity:.7">${k==="all"?D.trainees.length:traineesOf(k).length}</span></button>`).join("")}</div>`+crud("trainees",[["trainee_name",x=>`<b>${esc(x.ar||x.en)}</b>`],["trainer",x=>esc(pname(person(x.trainer))||"—")],["course",x=>esc(x.course_ar||x.course_en||"—")],["date",x=>x.date?fmtDate(x.date):"—"],["cert_no",x=>`<span class="mono">${esc(x.certno||"—")}</span>`]],{filter:x=>tr==="all"||x.trainer===tr,preset:tr!=="all"?{trainer:tr}:null})}
  else if(S.dTab==="videos")body=`<h2>${t("a_videos")}</h2>`+crud("videos",[["image",v=>{const th=vThumb(v);return th?`<img src="${esc(th)}" alt="" style="width:88px;height:50px;object-fit:cover;border-radius:6px">`:"—"}],["title_ar",v=>`<b>${esc(v.ar||v.en)}</b>`],["category",v=>t("vcat_"+v.cat)],["presenter",v=>esc(pname(person(v.member))||"—")],["featured",v=>t(v.featured==="no"?"no":"yes")]],{extra:v=>`<button class="btn btn-ghost btn-sm" data-act="playv" data-id="${esc(v.id)}">${t("view")}</button>`});
  else if(S.dTab==="posts")body=`<h2>${t("a_posts")}</h2>`+crud("posts",[["type",p=>`<span class="pill info">${t("type_"+(p.type||"article"))}</span>`],["title_ar",p=>`<b>${esc(p.ar||p.en)}</b>`],["date",p=>fmtDate(p.date)],["published",p=>p.published==="no"?`<span class="pill warn">${t("pub_no")}</span>`:`<span class="pill ok">${t("pub_yes")}</span>`]],{extra:p=>`<a class="btn btn-ghost btn-sm" href="#post-${esc(p.id)}">${t("view")}</a>`});
  else if(S.dTab==="gallery")body=`<h2>${t("a_gallery")}</h2>`+crud("gallery",[["image",g=>g.img?`<img src="${esc(g.img)}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px">`:"—"],["title_ar",g=>`<b>${esc(g.ar||g.en||"—")}</b>`],["category",g=>t("gcat_"+g.cat)],["featured",g=>t(g.featured==="no"?"no":"yes")]]);
  else if(S.dTab==="settings")body=settingsView();
+ else if(S.dTab==="requests")body=requestsAdmin();
+ else if(S.dTab==="email")body=emailView();
  else if(S.dTab==="programs")body=`<h2>${t("a_programs")}</h2>`+crud("programs",[["code",p=>`<span class="mono">${esc(p.id)}</span>`],["name_ar",p=>`<b>${esc(p.ar)}</b>`],["name_en",p=>esc(p.en)],["track",p=>optLabel("track",p.track)],["lvl",p=>`<span class="num">${p.lvl}</span>`],["price",p=>p.price?money(p.price):"—"]]);
  else if(S.dTab==="services")body=`<h2>${t("a_services")}</h2>`+crud("services",[["icon",s=>`<span class="ico" style="display:inline-grid;width:34px;height:34px;place-items:center;color:var(--royal)">${(ICONS[s.ic]||"").replace('<svg','<svg width="20" height="20"')}</span>`],["name_ar",s=>`<b>${esc(s.ar)}</b>`],["name_en",s=>esc(s.en)]]);
  else if(S.dTab==="offices")body=`<h2>${t("a_offices")}</h2>`+crud("offices",[["city",o=>`<b>${esc(L(o))}</b>`],["country",o=>esc(S.lang==="ar"?o.car:o.cen)],["region",o=>t(o.region)],["type",o=>`<span class="pill ${o.type}">${optLabel("otype",o.type)}</span>`],["phone",o=>`<span class="mono">${esc(o.phone||"—")}</span>`]]);
@@ -1080,7 +1247,8 @@ function nextCertNo(pid,date){const y=(date||TODAY).slice(0,4);pid=pid||"M";let 
 /* ---------- render ---------- */
 const NAV=["home","about","programs","fashion","directory","videos","news","verify","contact"];
 function render(){
- const v=(location.hash.slice(1)||"home");const view=v.startsWith("post-")?"post":v.startsWith("m-")?"member":V[v]?v:"home";
+ const v=(location.hash.slice(1)||"home");if(v.startsWith("verify-")){const no=decodeURIComponent(v.slice(7));if(no&&S.vauto!==no){S.vauto=no;S.lastVerify=no;S.vfound=undefined;if(REAL&&S.ready)sb.rpc("verify_certificate",{p_no:no}).then(({data})=>{S.vfound=data||null;const box=document.getElementById("vres");if(box)box.innerHTML=certResult(no,S.vfound)})}}
+ const view=v.startsWith("verify-")?"verify":v.startsWith("post-")?"post":v.startsWith("m-")?"member":V[v]?v:"home";
  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";
  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
  document.getElementById("nav").innerHTML=NAV.map(k=>`<a href="#${k}" class="${view===k||(view==="post"&&k==="news")||(view==="member"&&k==="directory")?"on":""}">${t("nav_"+k)}</a>`).join("");
@@ -1126,7 +1294,14 @@ document.addEventListener("click",e=>{
  if(a==="mclose"){if(e.target===b||b.tagName==="BUTTON"){dropTmp();closeModal()}return}
  if(a==="apply")applyModal(b.dataset.p);
  if(a==="sample"){document.getElementById("vno").value=b.dataset.no;document.getElementById("vform").requestSubmit()}
- if(a==="showcert"){const c=D.certs.find(x=>x.no===b.dataset.no)||(S.vfound&&S.vfound.no===b.dataset.no?S.vfound:null);if(c)modal(certDoc(c))}
+ if(a==="showcert"){const c=D.certs.find(x=>x.no===b.dataset.no)||(S.vfound&&S.vfound.no===b.dataset.no?S.vfound:null);if(c){const adm=S.user?.role==="admin",own=S.user?.role==="student"&&D.certs.some(x=>x.no===c.no);openCert(c,{download:adm||own,email:adm})}}
+ if(a==="rqadd"){const box=document.getElementById("rqRows");box.insertAdjacentHTML("beforeend",rqRow(box.children.length));box.lastElementChild.querySelector("input").focus()}
+ if(a==="rqdel"){const box=document.getElementById("rqRows");if(box.children.length>1)b.closest(".rq-row").remove()}
+ if(a==="rqcert"){const r=(D.reqs||[]).find(x=>x.id===b.dataset.id);if(r&&r.cert)openCert(r.cert,{download:true})}
+ if(a==="arf"){S.arf=b.dataset.f;render()}
+ if(a==="rqok"){approveRequest(D.reqs[+b.dataset.i]);save();render();toast(t("issued_ok"))}
+ if(a==="rqno"){const r=D.reqs[+b.dataset.i];if(r){r.status="rejected";save();render()}}
+ if(a==="rqall"){let n=0;D.reqs.forEach(r=>{if((r.status||"pending")==="pending"){approveRequest(r);n++}});save();render();toast(t("approved_n")+": "+n)}
  if(a==="gover"){S.lastVerify=b.dataset.no}
  if(a==="offf"){S.offFilter=b.dataset.r;render()}
  if(a==="dircat"){S.dcat=b.dataset.c;S.drank="all";if(location.hash==="#directory")render()}
@@ -1167,7 +1342,14 @@ document.addEventListener("click",e=>{
  if(a==="reset"){if(!b.dataset.armed){b.dataset.armed="1";b.textContent=t("confirm_q");setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t("reset_demo")}},3000);return}S.data=structuredClone(SEED);save();toast(t("reset_ok"));render()}
 });
 document.addEventListener("input",e=>{if(e.target.id==="dq"){S.dq=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById("dq");if(q){q.focus();q.setSelectionRange(pos,pos)}return}if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById("q");if(q){q.focus();q.setSelectionRange(pos,pos)}}});
-document.addEventListener("submit",e=>{
+document.addEventListener("input",e=>{const id=e.target.id;if(!S.em)return;if(id==="em_addresses"){S.em.addresses=e.target.value}else if(id==="em_subject"){S.em.subject=e.target.value}else if(id==="em_body"){S.em.body=e.target.value}});
+document.addEventListener("change",e=>{const id=e.target.id;if(!S.em)return;if(id==="em_mode"){S.em.mode=e.target.value;render()}else if(id==="em_member"){S.em.member=e.target.value;render()}else if(id==="em_cat"){S.em.cat=e.target.value;render()}else if(id==="em_addresses"){S.em.addresses=e.target.value;render()}});
+document.addEventListener("submit",e=>{if(e.target.id==="emform"){e.preventDefault();sendEmail();return}
+ if(e.target.id==="rqform"){e.preventDefault();const iss=meIssuer();if(!iss)return;const f=e.target,val=id=>(document.getElementById(id)?.value||"").trim(),btn=f.querySelector("[type=submit]");
+  const rows=[...f.querySelectorAll(".rq-row")].map(r=>({ar:r.querySelector(".rq_ar").value.trim(),en:r.querySelector(".rq_en").value.trim(),country:r.querySelector(".rq_country").value.trim(),email:r.querySelector(".rq_email").value.trim()})).filter(r=>r.ar);
+  if(!rows.length)return;const batch=uid("B-");
+  rows.forEach(r=>S.data.reqs.push({id:uid("RQ-"),batch,issuer:iss.id,kind:val("rq_kind")||"certificate",course_ar:val("rq_course_ar"),course_en:val("rq_course_en"),date:val("rq_date")||TODAY,...r,status:"pending",created:new Date().toISOString()}));
+  btn.disabled=true;(REAL?sync():Promise.resolve(save()||true)).then(ok=>{btn.disabled=false;if(ok!==false){toast(t("rq_sent"));render()}else{S.data.reqs=S.data.reqs.filter(r=>r.batch!==batch)}});return}
  e.preventDefault();const f=e.target,v=id=>document.getElementById(id).value.trim(),D=S.data;
  if(f.id==="vform"){S.lastVerify=v("vno");const box=document.getElementById("vres");
   if(!REAL){box.innerHTML=`<div class="cert-result"><div class="bar warn">${t("verify_soon")}</div><div style="padding:16px 20px">${contactLines()}</div></div>`;return}
@@ -1198,4 +1380,10 @@ document.addEventListener("change",e=>{if(!e.target.classList.contains("imgUp"))
  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),r=Math.min(mx/im.width,mx/im.height,1);c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let url=c.toDataURL("image/webp",.82);if(!url.startsWith("data:image/webp"))url=c.toDataURL("image/jpeg",.85);
   const h=document.getElementById(tg),pv=document.getElementById(tg+"_pv");if(h)h.value=url;if(pv){pv.src=url;pv.hidden=false}};im.src=rd.result};rd.readAsDataURL(file)});
 document.addEventListener("change",e=>{if(!e.target.classList.contains("logoUp"))return;const target=e.target.dataset.target;const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sz=360,r=Math.min(sz/im.width,sz/im.height,1);c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let url;try{url=c.toDataURL("image/webp",.85)}catch(err){url=rd.result}if(!url.startsWith("data:image/webp"))url=c.toDataURL("image/png");S.data.settings[target]=url;save();render();toast(t("saved"))};im.src=rd.result};rd.readAsDataURL(file)});
+
+/* modern refresh: header shadow on scroll + reveal-on-scroll */
+(function(){const top=()=>document.querySelector(".top");addEventListener("scroll",()=>{const h=top();if(h)h.classList.toggle("scrolled",scrollY>8)},{passive:true});
+ const io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -8% 0px"}):null;
+ const mark=()=>{const app=document.getElementById("app")||document.body;app.querySelectorAll("section.blk .sec-head, .mgrid>.card, .people>.card, .grid>.card, .fields>*, .tracks .track, .cta-band, .stats>div").forEach((el,i)=>{if(el.classList.contains("rv"))return;if(!io){return}el.classList.add("rv");el.style.transitionDelay=Math.min((i%6)*60,300)+"ms";io.observe(el)})};
+ new MutationObserver(()=>requestAnimationFrame(mark)).observe(document.body,{childList:true,subtree:true});addEventListener("DOMContentLoaded",mark)})();
 boot();
