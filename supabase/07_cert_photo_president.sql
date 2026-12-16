@@ -1,0 +1,3 @@
+-- 2026-12-16: certificate photo, English name, responsible president returned by public RPCs;
+-- certificate requests may include a student photo (size limit raised); data fix for certificate T 2026 001.
+-- (applied via migration "ifbe_cert_photo_president")

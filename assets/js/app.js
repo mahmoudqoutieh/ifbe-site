@@ -451,7 +451,7 @@ function trackLadder(){
 function svcCards(withList){return `<div class="grid g3">${SERVICES.map(s=>`<div class="card svc lift"><div class="ico">${ICONS[s.ic]}</div><h3>${L(s)}</h3><p class="muted">${S.lang==="ar"?s.dar:s.den}</p>${withList?`<ul>${(S.lang==="ar"?s.lar:s.len).map(x=>`<li>${x}</li>`).join("")}</ul>`:""}</div>`).join("")}</div>`}
 const ACCR_KEYS=["ieqm","cpd","iso"];
 const accrLogo=k=>S.data?.settings?.["accr_"+k]||ACCR[k];
-const accrLogos=()=>ACCR_KEYS.map(k=>`<div class="accr-logo"><img src="${accrLogo(k)}" alt="${esc(t(k+"_t"))}"></div>`).join("");
+const accrLogos=()=>ACCR_KEYS.map(k=>`<button type="button" class="accr-logo" data-act="accr" data-k="${k}" title="${esc(t(k+"_t"))}"><img src="${accrLogo(k)}" alt="${esc(t(k+"_t"))}"></button>`).join("");
 function accrCards(){return `<div class="grid g3">${ACCR_KEYS.map(k=>`<div class="card std"><div class="accr-logo"><img src="${accrLogo(k)}" alt="${esc(t(k+"_t"))}"></div><div><h3>${t(k+"_t")}</h3><p class="muted" style="margin-top:4px">${t(k+"_d")}</p></div></div>`).join("")}</div>`}
 function verifyBand(){return `<div class="cta-band"><div><h2>${t("band_title")}</h2><p>${t("band_text")}</p></div><a class="btn btn-gold" href="#verify">${ICONS.verify.replace('<svg','<svg width="18" height="18"')} ${t("cta_verify")}</a></div>`}
 
@@ -531,9 +531,9 @@ V.home=()=>{const posts=pubPosts().slice(0,3);return `
   <p class="lead">${t("hero_lead")}</p>
   <div class="ctas"><a class="btn btn-gold" href="#programs">${t("cta_programs")}</a><a class="btn btn-ghost-light" href="#directory">${t("cta_directory")}</a><a class="btn btn-ghost-light" href="#verify">${t("cta_verify")}</a></div>
   <div class="accr">${accrLogos()}</div></div>
- <div class="seal"><img src="${logo()}" alt="IFBE seal"></div>
+ <a class="seal" href="#about" aria-label="${t("nav_about")}"><img src="${logo()}" alt="IFBE"></a>
 </div></section>
-<div class="stats"><div><b class="num">${PROGRAMS.length}</b><span>${t("stat1")}</span></div><div><b>3</b><span>${t("stat2")}</span></div><div><b>3</b><span>${t("stat3")}</span></div><div><b class="num">${FIELD_ICONS.length}</b><span>${t("stat4")}</span></div></div>
+<div class="stats"><a href="#programs"><b class="num">${PROGRAMS.length}</b><span>${t("stat1")}</span></a><a href="#programs"><b>3</b><span>${t("stat2")}</span></a><a href="#about"><b>3</b><span>${t("stat3")}</span></a><a href="#services"><b class="num">${FIELD_ICONS.length}</b><span>${t("stat4")}</span></a></div>
 <section class="blk"><div class="wrap">
  <div class="sec-head"><div><div class="eyebrow">${t("fields_eyebrow")}</div><h2>${t("fields_title")}</h2></div><p class="muted">${t("fields_lead")}</p></div>
  ${fieldsBlock()}
@@ -575,7 +575,7 @@ V.programs=()=>`${pageHead("prog_title","prog_lead")}
 <section class="blk"><div class="wrap" style="display:grid;gap:44px">
  ${qualsBlock()}
  ${trackLadder()}
- <div class="grid g2">${PROGRAMS.map(p=>`<div class="card lift" style="display:grid;gap:12px">
+ <div class="grid g2">${PROGRAMS.map(p=>`<div class="card lift" id="prog-${esc(p.id)}" style="display:grid;gap:12px;scroll-margin-top:110px">
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><span class="pill info">${t(["","track_trainer","track_consult","track_acad"][p.track])} · ${t("lvl")} ${p.lvl}</span>${p.price?` <span class="pill ok num">${money(p.price)}</span>`:""}<h3 style="font-size:1.25rem;margin-top:8px">${L(p)}</h3></div><span class="mono muted">${p.id}</span></div>
   <p class="muted">${S.lang==="ar"?p.dar:p.den}</p>
   <div class="office"><div class="meta"><span>${t("who_for")}</span><span>${S.lang==="ar"?p.war:p.wen}</span><span>${t("outcome")}</span><span>${S.lang==="ar"?p.oar:p.oen}</span><span>${t("accreditation")}</span><span>IEQM · CPD · ISO 21001:2018</span></div></div>
@@ -758,7 +758,7 @@ V.member=()=>{const id=decodeURIComponent(location.hash.slice(3)),p=person(id);
   <div class="mp-sec"><h3>${t("member_certs")}</h3><div id="mcerts">${certs?mcertsHtml(certs):`<p class="muted">${t("loading")}</p>`}</div></div>
  </div></div></section>
  ${trs.length?`<section class="blk" style="background:var(--surface-2)"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">${t("trainees")}</div><h2>${t("trainees_of")}: ${esc(pname(p))}</h2></div><span class="pill info num">${trs.length} ${t("n_trainees")}</span></div>
-  <div class="panel"><div class="tbl-wrap"><table><thead><tr><th>#</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("country")}</th><th>${t("date")}</th><th>${t("cert_no")}</th></tr></thead><tbody>${trs.map((x,i)=>`<tr><td class="num muted">${i+1}</td><td><b>${esc(LX(x,"en","ar"))}</b></td><td>${esc(LX(x,"course_en","course_ar"))}</td><td>${esc(x.country||"—")}</td><td>${x.date?fmtDate(x.date):"—"}</td><td>${x.certno?`<a href="#verify" class="mono" data-act="gover" data-no="${esc(x.certno)}">${esc(x.certno)}</a>`:"—"}</td></tr>`).join("")}</tbody></table></div></div></div></section>`:""}
+  <div class="panel"><div class="tbl-wrap"><table><thead><tr><th>#</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("country")}</th><th>${t("date")}</th><th>${t("cert_no")}</th></tr></thead><tbody>${trs.map((x,i)=>`<tr><td class="num muted">${i+1}</td><td><b>${esc(LX(x,"en","ar"))}</b>${respLine(x.trainer,{nolink:1})}</td><td>${esc(LX(x,"course_en","course_ar"))}</td><td>${esc(x.country||"—")}</td><td>${x.date?fmtDate(x.date):"—"}</td><td>${x.certno?`<a href="#verify" class="mono" data-act="gover" data-no="${esc(x.certno)}">${esc(x.certno)}</a>`:"—"}</td></tr>`).join("")}</tbody></table></div></div></div></section>`:""}
  ${vids.length?`<section class="blk"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">${t("nav_videos")}</div><h2>${t("member_videos")}: ${esc(pname(p))}</h2></div></div><div class="grid g3">${vids.map(videoCard).join("")}</div></div></section>`:""}
  <section class="blk" style="padding-top:0"><div class="wrap"><a class="btn btn-ghost" href="#directory" data-act="dircat" data-c="${esc(p.cat)}">${t("back_members")}</a></div></section>`};
 function mcertsHtml(list){if(!list||!list.length)return `<p class="muted">${t("no_certs")}</p>`;
@@ -794,7 +794,7 @@ function certResult(no,found){
  const st=certStatus(c),cls={valid:"ok",revoked:"bad",expired:"warn"}[st],msg={valid:"v_valid",revoked:"v_revoked",expired:"v_expired"}[st];
  const p=prog(c.prog),o=office(c.office);
  return `<div class="cert-result"><div class="bar ${cls}">${st==="valid"?"✓":"!"} ${t(msg)}</div>
- <dl><dt>${t("cert_no")}</dt><dd class="mono">${esc(c.no)}</dd><dt>${t("holder")}</dt><dd>${esc(c.name)}</dd><dt>${t("kind")}</dt><dd>${t("kind_"+(c.kind||"certificate"))}</dd><dt>${c.prog&&!c.ctar?t("program"):t("specialty_t")}</dt><dd>${esc(certLabel(c))}</dd>${c.issuer&&person(c.issuer)?`<dt>${t("issued_through")}</dt><dd><a href="#m-${esc(c.issuer)}">${esc(pname(person(c.issuer)))}</a> · ${t("rank_"+person(c.issuer).rank)}</dd>`:""}<dt>${t("issued")}</dt><dd>${c.issued?fmtDate(c.issued):"—"}</dd><dt>${t("expires")}</dt><dd>${c.expires?fmtDate(c.expires):"—"}</dd><dt>${t("office")}</dt><dd>${o?esc(L(o))+", "+esc(S.lang==="ar"?o.car:o.cen):"—"}</dd><dt>${t("accreditation")}</dt><dd><div class="accr-row">${accrLogos()}</div></dd></dl>
+ ${c.photo?`<div class="vr-photo"><img src="${esc(c.photo)}" alt="${esc(c.name)}"></div>`:""}<dl><dt>${t("cert_no")}</dt><dd class="mono">${esc(c.no)}</dd><dt>${t("holder")}</dt><dd><b>${esc(c.name)}</b>${c.name_en&&c.name_en!==c.name?`<div class="subl" dir="ltr">${esc(c.name_en)}</div>`:""}${respLine(c.issuer)}</dd><dt>${t("kind")}</dt><dd>${t("kind_"+(c.kind||"certificate"))}</dd><dt>${c.prog&&!c.ctar?t("program"):t("specialty_t")}</dt><dd>${esc(certLabel(c))}</dd><dt>${t("issued")}</dt><dd>${c.issued?fmtDate(c.issued):"—"}</dd><dt>${t("expires")}</dt><dd>${c.expires?fmtDate(c.expires):"—"}</dd><dt>${t("office")}</dt><dd>${o?esc(L(o))+", "+esc(S.lang==="ar"?o.car:o.cen):"—"}</dd><dt>${t("accreditation")}</dt><dd><div class="accr-row">${accrLogos()}</div></dd></dl>
  ${st==="valid"?`<div style="padding:0 20px 20px"><button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(c.no)}">${t("view_cert")}</button></div>`:""}</div>`}
 V.verify=()=>`${pageHead("verify_title","verify_lead")}
 <section class="blk"><div class="wrap"><div class="verify-box">
@@ -825,6 +825,7 @@ V.offices=()=>{
 <section class="blk"><div class="wrap">
  <div class="tabs">${["all","americas","mena","europe","asia"].map(r=>`<button type="button" class="${f===r?"on":""}" data-act="offf" data-r="${r}">${t(r)}</button>`).join("")}</div>
  ${worldMap(list)}
+ ${list.length?"":`<div class="card" style="text-align:center;padding:34px"><p class="muted" style="margin:0">${S.lang==="ar"?"لا توجد مكاتب في هذه المنطقة بعد — تواصل معنا لافتتاح مكتب أو تمثيل في دولتك.":"No offices in this region yet — contact us to open an office or representation in your country."}</p><a class="btn btn-gold btn-sm" style="margin-top:14px" href="#contact">${t("nav_contact")}</a></div>`}
  <div class="grid g3">${list.map(o=>`<div class="card office lift"><div class="hd"><div><div class="city">${esc(L(o))}</div><div class="muted">${esc(S.lang==="ar"?o.car:o.cen)}</div></div><span class="pill ${o.type}">${t(tl[o.type])}</span></div>
  <div class="meta"><span>${t("covers")}</span><span>${esc(S.lang==="ar"?o.covar:o.coven)}</span><span>${t("services_l")}</span><span>${esc(S.lang==="ar"?o.sar:o.sen)}</span>${o.phone?`<span>${t("phone")}</span><span class="mono">${esc(o.phone)}</span>`:""}${o.email?`<span>${t("email")}</span><span class="mono">${esc(o.email)}</span>`:""}</div>
  <div><a class="btn btn-ghost btn-sm" href="#contact" data-act="contactoff" data-o="${o.id}">${ICONS.pin.replace('<svg','<svg width="15" height="15"')} ${t("contact_office")}</a></div></div>`).join("")}</div>
@@ -896,7 +897,7 @@ V.student=()=>{
 
 /* ---------- 2026-12: appointment certificates, issuer, certificate image/PDF, trainer requests, official email ---------- */
 Object.assign(I18N.en,{
- kind_appointment:"Appointment certificate",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
+ kind_appointment:"Appointment certificate",student_photo:"Holder photo (shown on the certificate)",country_president:"Responsible country president",resp_president:"Responsible president",trainer_lbl:"Trainer",resp_lbl:"Responsible",holder_en:"Holder name (English)",rq_photo:"Photo",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
  can_issue:"May request certificates for students",can_issue_hint:"Approved trainers and presidents can request certificates for their students from their own portal.",
  dl_png:"Download image (PNG)",dl_pdf:"Download PDF",preparing:"Preparing the certificate…",send_by_email:"Send by email",
  d_requests:"Request certificates",d_mystudents:"My students",rq_intro:"Fill in your students' details. The administration reviews each request; once approved the certificate is issued and appears here for download.",
@@ -912,7 +913,7 @@ Object.assign(I18N.en,{
  sig_president:"Global President & Founder",sig_issuer:"Issued through",this_certifies:"This is to certify that",
 });
 Object.assign(I18N.ar,{
- kind_appointment:"شهادة تعيين",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
+ kind_appointment:"شهادة تعيين",student_photo:"صورة صاحب الشهادة (تظهر على الشهادة)",country_president:"رئيس الدولة المسؤول",resp_president:"الرئيس المسؤول",trainer_lbl:"المدرب",resp_lbl:"المسؤول",holder_en:"اسم صاحب الشهادة (إنجليزي)",rq_photo:"الصورة",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
  can_issue:"مخوّل بطلب شهادات لطلابه",can_issue_hint:"المدربون والرؤساء المعتمدون يطلبون شهادات لطلابهم من بوابتهم الخاصة.",
  dl_png:"تنزيل صورة PNG",dl_pdf:"تنزيل PDF",preparing:"جارٍ تجهيز الشهادة…",send_by_email:"إرسال بالبريد",
  d_requests:"طلب شهادات",d_mystudents:"طلابي",rq_intro:"عبّئ بيانات طلابك. تراجع الإدارة كل طلب، وعند الموافقة تصدر الشهادة وتظهر هنا للتنزيل.",
@@ -941,49 +942,83 @@ async function qrCanvas(text,size){await loadScript(QR_SRC);const d=document.cre
  new QRCode(d,{text,width:size,height:size,colorDark:"#06235C",colorLight:"#FFFFFF",correctLevel:QRCode.CorrectLevel.M});const c=d.querySelector("canvas");const out=document.createElement("canvas");out.width=out.height=size;out.getContext("2d").drawImage(c,0,0);d.remove();return out}
 
 /* ---------- certificate artwork (2000 x 1414, A4 landscape) ---------- */
-const CERT_TXT={certificate:["Professional Certificate","has fulfilled all requirements and is hereby awarded"],accreditation:["Certificate of Accreditation","is hereby accredited as"],membership:["Certificate of Membership","is hereby admitted as a member of the Federation"],presidency:["Certificate of Presidency","is hereby appointed as"],board:["Board Membership Certificate","is hereby appointed a member of the Global Board of Directors"],appointment:["Certificate of Appointment","is hereby appointed as"]};
+const CERT_TXT={certificate:["Certificate of Completion","for successfully completing"],accreditation:["Certificate of Accreditation","in recognition of accreditation as"],membership:["Certificate of Membership","as a member of the Federation"],presidency:["Certificate of Presidency","upon appointment as"],board:["Board Membership Certificate","as a member of the Global Board of Directors"],appointment:["Certificate of Appointment","upon appointment as"]};
+const CERT_TXT_AR={certificate:"لإتمام",accreditation:"اعتماداً بصفة",membership:"عضويةً في الاتحاد الدولي لخبراء التجميل",presidency:"تعييناً بمنصب",board:"عضويةً في مجلس الإدارة العالمي",appointment:"تعييناً بصفة"};
 function fitText(x,txt,maxW,size,font){let s=size;do{x.font=font.replace("{s}",s);if(x.measureText(txt).width<=maxW)break;s-=2}while(s>14);return s}
+function wrapLines(x,txt,maxW,font,maxLines){x.font=font;const words=String(txt||"").split(/\s+/).filter(Boolean),lines=[];let cur="";
+ for(const w of words){const tryL=cur?cur+" "+w:w;if(x.measureText(tryL).width<=maxW||!cur)cur=tryL;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);
+ if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=keep[maxLines-1]+" "+lines.slice(maxLines).join(" ");return null}return lines}
+// fit a paragraph into maxLines by shrinking the font only as much as needed
+function fitPara(x,txt,maxW,size,minSize,weight,maxLines){for(let s=size;s>=minSize;s-=2){const f=`${weight} ${s}px Cairo, Tahoma, sans-serif`,l=wrapLines(x,txt,maxW,f,maxLines);if(l)return {size:s,font:f,lines:l}}const f=`${weight} ${minSize}px Cairo, Tahoma, sans-serif`;x.font=f;const words=String(txt).split(/\s+/),lines=[];let cur="";for(const w of words){const t2=cur?cur+" "+w:w;if(x.measureText(t2).width<=maxW||!cur)cur=t2;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return {size:minSize,font:f,lines}}
+const normCountry=s=>String(s||"").replace(/[ً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase().split(/[\s,،\-]+/).map(w=>w.replace(/^ال/,"")).filter(w=>w.length>2&&!["مملكه","عربيه","دوله","جمهوريه","متحده","هاشميه","فرع","kingdom","state","republic","of","the"].includes(w));
+const sameCountry=(a,b)=>{const A=normCountry(a),B=normCountry(b);return A.length&&B.length&&A.some(w=>B.includes(w))};
+function certPresident(c){const P=S.data.people||[];if(c.president)return person(c.president)||null;
+ const iss=c.issuer?person(c.issuer):null;if(iss&&iss.president)return person(iss.president)||null;
+ if(!iss||iss.cat==="leader")return null;
+ const ctry=iss.car||iss.cen;if(!ctry)return null;
+ const m=P.filter(p=>p.cat==="leader"&&(p.rank==="president"||p.rank==="representative")&&sameCountry(p.car||p.cen,ctry));
+ return m.length===1?m[0]:null}
+function certSigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="global_president"),iss=c.issuer?person(c.issuer):null,pres=certPresident(c),out=[];
+ if(iss&&iss!==founder&&iss!==pres)out.push({p:iss,ar:iss.cat==="leader"?(I18N.ar["rank_"+iss.rank]||"الجهة المانحة"):"المدرب المانح",en:iss.cat==="leader"?(I18N.en["rank_"+iss.rank]||"Issued through"):"Granting Trainer"});
+ if(pres&&pres!==founder)out.push({p:pres,ar:"رئيس الاتحاد في الدولة",en:"Country President"});
+ out.push({p:founder,ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"});return out}
 async function renderCert(c){
  const W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
- try{await Promise.all(["700 60px Cinzel","600 60px Cinzel","800 60px Cairo","700 60px Cairo","500 40px Cairo"].map(f=>document.fonts.load(f)))}catch(e){}
- const k=c.kind||"certificate",[kEn,line]=CERT_TXT[k]||CERT_TXT.certificate,kAr=I18N.ar["cd_"+k]||I18N.ar["kind_"+k]||"";
- const p=c.prog?S.data.programs.find(z=>z.id===c.prog):null,tEn=c.cten||(p?p.en:""),tAr=c.ctar||(p?p.ar:"");
- const iss=c.issuer?person(c.issuer):null,pres=(S.data.people||[]).find(z=>z.rank==="global_president");
- const [lg,...acc]=await Promise.all([loadImg(logo()),...ACCR_KEYS.map(a=>loadImg(accrLogo(a)))]);
- let qr=null;try{qr=await qrCanvas(verifyLink(c.no),220)}catch(e){}
- // ground and frames
- x.fillStyle="#FFFDF8";x.fillRect(0,0,W,H);
- const g=x.createRadialGradient(W/2,H*.42,80,W/2,H*.42,900);g.addColorStop(0,"rgba(92,200,245,.10)");g.addColorStop(1,"rgba(92,200,245,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
- x.fillStyle="#06235C";x.fillRect(0,0,W,30);x.fillRect(0,H-30,W,30);x.fillRect(0,0,30,H);x.fillRect(W-30,0,30,H);
- [["#1E6FD9",0],["#29A9E8",.25],["#F28A1B",.5],["#E0261B",.75]].forEach(([col,o])=>{x.fillStyle=col;x.fillRect(30+o*(W-60),30,(W-60)/4,10);x.fillRect(30+o*(W-60),H-40,(W-60)/4,10)});
- x.strokeStyle="#29A9E8";x.lineWidth=4;x.strokeRect(62,72,W-124,H-144);x.strokeStyle="rgba(6,35,92,.35)";x.lineWidth=1.5;x.strokeRect(74,84,W-148,H-168);
- // watermark
- if(lg){x.globalAlpha=.06;x.drawImage(lg,W/2-380,H/2-330,760,760);x.globalAlpha=1}
- if(lg)x.drawImage(lg,W/2-105,105,210,210);
+ try{await Promise.all(["700 60px Cinzel","600 60px Cinzel","800 60px Cairo","700 60px Cairo","600 40px Cairo","500 40px Cairo"].map(f=>document.fonts.load(f)))}catch(e){}
+ const AR="Cairo, Tahoma, sans-serif",EN="Cinzel, Georgia, serif",NAVY="#06235C",BLUE="#0E5BD8",SKY="#29A9E8",GREY="#55627E",ORANGE="#E8740F";
+ const k=c.kind||"certificate",[kEn,lineEn]=CERT_TXT[k]||CERT_TXT.certificate,kAr=I18N.ar["cd_"+k]||I18N.ar["kind_"+k]||"",lineAr=CERT_TXT_AR[k]||"";
+ const p=c.prog?S.data.programs.find(z=>z.id===c.prog):null,tAr=c.ctar||(p?p.ar:""),tEn=c.cten||(p?p.en:"");
+ const holder=c.sid?person(c.sid):null,nameEn=c.name_en||(holder&&holder.en)||"";
+ const [lg,photo,...acc]=await Promise.all([loadImg(logo()),loadImg(c.photo||(holder&&holder.photo&&holder.photo!=="PH"?holder.photo:"")),...ACCR_KEYS.map(a=>loadImg(accrLogo(a)))]);
+ let qr=null;try{qr=await qrCanvas(verifyLink(c.no),200)}catch(e){}
+ const T=(txt,X,Y,font,color,dir)=>{x.font=font;x.fillStyle=color;x.direction=dir||(/[؀-ۿ]/.test(txt)?"rtl":"ltr");x.fillText(txt,X,Y);x.direction="ltr"};
+ // paper
+ x.fillStyle="#FFFEFA";x.fillRect(0,0,W,H);
+ let g=x.createRadialGradient(W/2,H*.45,60,W/2,H*.45,1000);g.addColorStop(0,"rgba(92,200,245,.10)");g.addColorStop(1,"rgba(92,200,245,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.save();x.strokeStyle="rgba(14,91,216,.045)";x.lineWidth=1.2;for(let r=120;r<1300;r+=26){x.beginPath();x.arc(W/2,H/2,r,0,Math.PI*2);x.stroke()}x.restore();
+ if(lg){x.globalAlpha=.055;x.drawImage(lg,W/2-360,H/2-300,720,720);x.globalAlpha=1}
+ // frame
+ x.fillStyle=NAVY;[[0,0,W,26],[0,H-26,W,26],[0,0,26,H],[W-26,0,26,H]].forEach(r=>x.fillRect(...r));
+ const tri=["#1E6FD9","#29A9E8","#F59A1B","#E0261B"];tri.forEach((col,i)=>{x.fillStyle=col;x.fillRect(26+i*(W-52)/4,26,(W-52)/4,8);x.fillRect(26+i*(W-52)/4,H-34,(W-52)/4,8)});
+ x.strokeStyle=SKY;x.lineWidth=3;x.strokeRect(56,64,W-112,H-128);x.strokeStyle="rgba(6,35,92,.28)";x.lineWidth=1.2;x.strokeRect(68,76,W-136,H-152);
+ const corner=(cx,cy,sx,sy)=>{x.strokeStyle=ORANGE;x.lineWidth=6;x.beginPath();x.moveTo(cx,cy+sy*90);x.lineTo(cx,cy);x.lineTo(cx+sx*90,cy);x.stroke();x.strokeStyle=BLUE;x.lineWidth=3;x.beginPath();x.moveTo(cx+sx*14,cy+sy*60);x.lineTo(cx+sx*14,cy+sy*14);x.lineTo(cx+sx*60,cy+sy*14);x.stroke()};
+ corner(84,92,1,1);corner(W-84,92,-1,1);corner(84,H-92,1,-1);corner(W-84,H-92,-1,-1);
+ // top row: QR (left) · logo (center) · photo (right)
+ if(qr){x.fillStyle="#fff";x.strokeStyle="rgba(6,35,92,.18)";x.lineWidth=2;x.fillRect(190,140,216,216);x.strokeRect(190,140,216,216);x.drawImage(qr,198,148,200,200);x.textAlign="center";T("Scan to verify · امسح للتحقق",298,388,`500 20px ${AR}`,GREY)}
+ if(lg)x.drawImage(lg,W/2-115,92,230,230);
+ if(photo){const cx=W-300,cy=250,R=128;x.save();x.shadowColor="rgba(6,35,92,.35)";x.shadowBlur=30;x.shadowOffsetY=10;x.beginPath();x.arc(cx,cy,R+16,0,Math.PI*2);x.fillStyle="#fff";x.fill();x.restore();
+  const rg=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg.addColorStop(0,"#1E6FD9");rg.addColorStop(.5,"#5CC8F5");rg.addColorStop(1,"#C3CAD6");x.beginPath();x.arc(cx,cy,R+10,0,Math.PI*2);x.lineWidth=8;x.strokeStyle=rg;x.stroke();
+  x.save();x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.clip();const s=Math.max(2*R/photo.width,2*R/photo.height),w=photo.width*s,h=photo.height*s;x.drawImage(photo,cx-w/2,cy-h/2.4,w,h);x.restore()}
  x.textAlign="center";x.textBaseline="alphabetic";
- x.fillStyle="#06235C";x.font="700 50px Cinzel, Georgia, serif";x.fillText("INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",W/2,375);
- x.direction="rtl";x.font="700 40px Cairo, Tahoma, sans-serif";x.fillStyle="#0E5BD8";x.fillText("الاتحاد الدولي لخبراء التجميل",W/2,428);x.direction="ltr";
- x.fillStyle="#C9500A";x.font="600 56px Cinzel, Georgia, serif";x.fillText(kEn,W/2,515);
- x.direction="rtl";x.font="700 42px Cairo, Tahoma, sans-serif";x.fillText(kAr,W/2,572);x.direction="ltr";
- x.fillStyle="#55627E";x.font="500 28px Cairo, Tahoma, sans-serif";x.fillText("This is to certify that  ·  نشهد بأن",W/2,640);
- const nm=c.name||"";const ns=fitText(x,nm,1500,86,"800 {s}px Cairo, Tahoma, sans-serif");x.fillStyle="#06235C";x.direction=/[؀-ۿ]/.test(nm)?"rtl":"ltr";x.font=`800 ${ns}px Cairo, Tahoma, sans-serif`;x.fillText(nm,W/2,738);x.direction="ltr";
- x.strokeStyle="#29A9E8";x.lineWidth=2;x.beginPath();x.moveTo(W/2-480,768);x.lineTo(W/2+480,768);x.stroke();
- x.fillStyle="#3D5570";x.font="500 30px Cairo, Tahoma, sans-serif";x.fillText(line,W/2,820);
- let y=890;
- if(tEn||tAr){const tt=[tEn,tAr].filter(Boolean).join("  ·  ");const ts=fitText(x,tt,1560,46,"700 {s}px Cairo, Tahoma, sans-serif");x.fillStyle="#0E5BD8";x.font=`700 ${ts}px Cairo, Tahoma, sans-serif`;x.fillText(tt,W/2,y);y+=58}
- if(iss){x.fillStyle="#3D5570";x.font="500 28px Cairo, Tahoma, sans-serif";const ia=`صادرة عن طريق: ${iss.ar||iss.en||""} — ${I18N.ar["rank_"+iss.rank]||""}`,ie=`Issued through: ${iss.en||iss.ar||""} — ${I18N.en["rank_"+iss.rank]||""}`;x.direction="rtl";fitText(x,ia,1500,28,"600 {s}px Cairo, Tahoma, sans-serif");x.fillText(ia,W/2,y);x.direction="ltr";y+=38;fitText(x,ie,1500,24,"500 {s}px Cairo, Tahoma, sans-serif");x.fillText(ie,W/2,y);y+=36}
+ T("INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",W/2,372,`700 ${fitText(x,"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",1040,44,`700 {s}px ${EN}`)}px ${EN}`,NAVY,"ltr");
+ T("الاتحاد الدولي لخبراء التجميل",W/2,422,`700 38px ${AR}`,BLUE,"rtl");
+ // title
+ const tg=x.createLinearGradient(W/2-450,0,W/2+450,0);tg.addColorStop(0,"#F59A1B");tg.addColorStop(1,"#D9301A");
+ x.font=`700 ${fitText(x,kEn,1300,72,`700 {s}px ${EN}`)}px ${EN}`;x.fillStyle=tg;x.fillText(kEn,W/2,512);
+ T(kAr,W/2,575,`800 52px ${AR}`,ORANGE,"rtl");
+ x.fillStyle=SKY;x.fillRect(W/2-170,598,340,3);x.save();x.translate(W/2,599);x.rotate(Math.PI/4);x.fillStyle=ORANGE;x.fillRect(-8,-8,16,16);x.restore();
+ T("This certificate is awarded to  ·  تُمنح هذه الشهادة إلى",W/2,650,`600 30px ${AR}`,GREY,"ltr");
+ // name
+ const nm=c.name||"";const ns=fitText(x,nm,1450,104,`800 {s}px ${AR}`);T(nm,W/2,760,`800 ${ns}px ${AR}`,NAVY);
+ let y=760;if(nameEn&&nameEn!==nm){y+=54;T(nameEn,W/2,y,`600 ${fitText(x,nameEn,1300,44,`600 {s}px ${EN}`)}px ${EN}`,BLUE,"ltr")}
+ y+=28;const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,y,1040,3);
+ // statement + title / body
+ y+=46;const longAr=tAr&&tAr.length>70;
+ if(!longAr){const st=`${lineEn}  ·  ${lineAr}`;T(st,W/2,y,`600 ${fitText(x,st,1500,30,`600 {s}px ${AR}`)}px ${AR}`,"#3D5570","ltr");y+=56}
+ if(tAr){const f=fitPara(x,tAr,1480,longAr?44:54,30,700,3);f.lines.forEach((l,i)=>{T(l,W/2,y+i*f.size*1.45,f.font,BLUE,"rtl")});y+=(f.lines.length-1)*f.size*1.45+f.size*1.2}
+ if(tEn){const f=fitPara(x,tEn,1480,longAr?30:36,22,500,2);x.font=f.font.replace("Cairo",'"IBM Plex Sans", Cairo');f.lines.forEach((l,i)=>T(l,W/2,y+i*f.size*1.4,f.font,"#3D5570","ltr"));y+=f.lines.length*f.size*1.4}
  // accreditation logos
- const ah=92,aw=150,gap=34,tw=acc.length*aw+(acc.length-1)*gap,ay=Math.max(1010,y+10);let ax=W/2-tw/2;
- acc.forEach(im=>{if(!im)return;const r=Math.min(aw/im.width,ah/im.height),w=im.width*r,h=im.height*r;x.fillStyle="#fff";x.fillRect(ax-6,ay-6,aw+12,ah+12);x.drawImage(im,ax+(aw-w)/2,ay+(ah-h)/2,w,h);ax+=aw+gap});
- // bottom: signature (left), details (center), QR (right)
- x.strokeStyle="#06235C";x.lineWidth=2;x.beginPath();x.moveTo(170,1225);x.lineTo(620,1225);x.stroke();
- x.fillStyle="#06235C";x.font="700 30px Cairo, Tahoma, sans-serif";x.fillText(pres?pname(pres):"",395,1210);
- x.font="500 22px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Global President & Founder",395,1258);x.direction="rtl";x.fillText("الرئيس العالمي ومؤسس الاتحاد",395,1290);x.direction="ltr";
- x.fillStyle="#06235C";x.font="700 34px Cairo, Tahoma, sans-serif";x.fillText(c.no||"",W/2,1190);
- x.font="500 24px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Certificate No. · رقم الشهادة",W/2,1222);
- x.fillStyle="#06235C";x.font="600 28px Cairo, Tahoma, sans-serif";x.fillText(c.issued?fmtDateEn(c.issued):"—",W/2,1270);
- x.font="500 22px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText("Date of issue · تاريخ الإصدار",W/2,1300);
- if(qr){x.fillStyle="#fff";x.fillRect(1600,1070,236,236);x.drawImage(qr,1608,1078,220,220);x.font="500 20px Cairo, Tahoma, sans-serif";x.fillStyle="#55627E";x.fillText(SITE().replace("https://","")+" · Verify",1718,1335)}
+ const sigTop=1165,room=sigTop-y-40,ah=Math.max(52,Math.min(90,room-20)),aw=ah*1.6,gap=30,ac=acc.filter(Boolean),tw=ac.length*aw+(ac.length-1)*gap,ay=Math.min(y+20,sigTop-ah-36);let ax=W/2-tw/2;
+ if(room>30)ac.forEach(im=>{const r=Math.min(aw/im.width,ah/im.height),w=im.width*r,h=im.height*r;x.fillStyle="#fff";x.fillRect(ax-6,ay-6,aw+12,ah+12);x.drawImage(im,ax+(aw-w)/2,ay+(ah-h)/2,w,h);ax+=aw+gap});
+ // signatures
+ const sg=certSigners(c),colW=Math.min(560,1640/sg.length),sx0=W/2-colW*sg.length/2;
+ sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2;const nmS=s.p?pname(s.p):"";
+  if(nmS)T(nmS,cx,sigTop+22,`700 ${fitText(x,nmS,colW-60,32,`700 {s}px ${AR}`)}px ${AR}`,NAVY);
+  x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+50,sigTop+42);x.lineTo(cx+colW/2-50,sigTop+42);x.stroke();
+  T(s.ar,cx,sigTop+80,`600 ${fitText(x,s.ar,colW-40,24,`600 {s}px ${AR}`)}px ${AR}`,"#3D5570","rtl");T(s.en,cx,sigTop+112,`500 20px ${AR}`,GREY,"ltr")});
+ // bottom strip
+ const bits=[`No. ${c.no||""}  ·  رقم الشهادة`,`Issued ${c.issued?fmtDateEn(c.issued):"—"}  ·  تاريخ الإصدار`];if(c.expires)bits.push(`Valid until ${fmtDateEn(c.expires)}  ·  صالحة حتى`);
+ x.fillStyle="rgba(6,35,92,.06)";x.fillRect(260,1296,W-520,46);T(bits.join("     |     "),W/2,1328,`600 ${fitText(x,bits.join("     |     "),W-560,24,`600 {s}px ${AR}`)}px ${AR}`,NAVY,"ltr");
  return cv}
 const fmtDateEn=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
 function certFile(c,ext){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+"."+ext)}
@@ -999,7 +1034,9 @@ async function openCert(c,opts={}){
 async function certPdf(){const c=S.cvCert,cv=S.cvCanvas;if(!cv)return;await loadScript(PDF_SRC);const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",0,0,w,h);pdf.save(certFile(c,"pdf"))}
 
 /* ---------- trainer / president request portal ---------- */
-function rqRow(i){return `<div class="rq-row" data-i="${i}"><input class="rq_ar" placeholder="${t("trainee_name")}" required dir="rtl"><input class="rq_en" placeholder="${t("name_en")}" dir="ltr"><input class="rq_country" placeholder="${t("country")}"><input class="rq_email" type="email" placeholder="${t("email")}" dir="ltr"><button type="button" class="btn btn-ghost btn-sm" data-act="rqdel">${t("remove")}</button></div>`}
+function respLine(tid,opt={}){const tr=tid?person(tid):null;if(!tr)return "";const pres=certPresident({issuer:tid}),lab=tr.cat==="leader"||tr.cat==="board"?t("resp_lbl"):t("trainer_lbl");
+ return `<div class="subl">${lab}: ${opt.nolink?esc(pname(tr)):`<a href="#m-${esc(tr.id)}">${esc(pname(tr))}</a>`}${pres&&pres!==tr?` <span class="dot">·</span> ${t("resp_lbl")}: ${esc(pname(pres))}`:""}</div>`}
+function rqRow(i){return `<div class="rq-row" data-i="${i}"><input class="rq_ar" placeholder="${t("trainee_name")}" required dir="rtl"><input class="rq_en" placeholder="${t("name_en")}" dir="ltr"><input class="rq_country" placeholder="${t("country")}"><input class="rq_email" type="email" placeholder="${t("email")}" dir="ltr"><label class="rq-ph" title="${t("rq_photo")}"><img id="rqph_${i}_pv" alt="" hidden><span>${ico("user",16)} ${t("rq_photo")}</span><input type="hidden" class="rq_photo" id="rqph_${i}"><input class="imgUp" data-target="rqph_${i}" data-max="600" type="file" accept="image/*" hidden></label><button type="button" class="btn btn-ghost btn-sm" data-act="rqdel">${t("remove")}</button></div>`}
 const rqStatus=r=>`<span class="pill ${r.status==="approved"?"ok":r.status==="rejected"?"bad":"warn"}">${t("st_"+(r.status||"pending"))}</span>`;
 function requestsView(me){const mine=(S.data.reqs||[]).filter(r=>r.issuer===me.id).slice().reverse();
  return `<h2>${t("d_requests")}</h2><p class="muted">${t("rq_intro")}</p>
@@ -1016,10 +1053,10 @@ function myStudentsView(me){const trs=traineesOf(me.id);
 
 /* admin: approve requests */
 function approveRequest(r){if(!r||r.status==="approved")return;const D=S.data;
- const cert={no:nextCertNo(({certificate:"C",accreditation:"ACC",membership:"MEM"})[r.kind]||"C",r.date||TODAY),kind:r.kind||"certificate",sid:"",name:r.ar,prog:"",ctar:r.course_ar||"",cten:r.course_en||"",issuer:r.issuer,office:D.offices[0]?.id,issued:r.date||TODAY,expires:"",status:"valid"};
+ const iss=person(r.issuer)||{},cert={no:nextCertNo(({certificate:"C",accreditation:"ACC",membership:"MEM"})[r.kind]||"C",r.date||TODAY),kind:r.kind||"certificate",sid:"",name:r.ar,name_en:r.en||"",photo:r.photo||"",prog:"",ctar:r.course_ar||"",cten:r.course_en||"",issuer:r.issuer,president:iss.president||"",office:D.offices[0]?.id,issued:r.date||TODAY,expires:"",status:"valid"};
  D.certs.push(cert);
  D.trainees.push({id:uid("TR-"),trainer:r.issuer,ar:r.ar,en:r.en||"",course_ar:r.course_ar||"",course_en:r.course_en||"",country:r.country||"",date:r.date||TODAY,certno:cert.no});
- Object.assign(r,{status:"approved",certno:cert.no,cert:{no:cert.no,kind:cert.kind,name:cert.name,ctar:cert.ctar,cten:cert.cten,issuer:cert.issuer,issued:cert.issued,status:"valid"}})}
+ Object.assign(r,{status:"approved",certno:cert.no,cert:{no:cert.no,kind:cert.kind,name:cert.name,name_en:cert.name_en,photo:cert.photo,ctar:cert.ctar,cten:cert.cten,issuer:cert.issuer,president:cert.president,issued:cert.issued,status:"valid"}});delete r.photo}
 function requestsAdmin(){const D=S.data,f=S.arf||"pending",list=D.reqs.map((r,i)=>[r,i]).filter(([r])=>f==="all"||(r.status||"pending")===f).reverse(),np=D.reqs.filter(r=>(r.status||"pending")==="pending").length;
  return `<h2>${t("a_requests")}</h2><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="tabs" style="margin:0">${["pending","approved","rejected","all"].map(k=>`<button type="button" class="${k===f?"on":""}" data-act="arf" data-f="${k}">${k==="all"?t("all"):t("st_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.reqs.length:D.reqs.filter(r=>(r.status||"pending")===k).length}</span></button>`).join("")}</div>${np?`<button class="btn btn-gold btn-sm" data-act="rqall">${t("approve_all")} (${np})</button>`:""}</div>
  <div class="panel"><div class="tbl-wrap"><table><thead><tr><th>${t("requested_by")}</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("kind")}</th><th>${t("date")}</th><th>${t("status")}</th><th></th></tr></thead><tbody>${list.length?list.map(([r,i])=>`<tr><td>${esc(pname(person(r.issuer))||"—")}</td><td><b>${esc(r.ar)}</b>${r.email?`<div class="muted mono" style="font-size:.78rem">${esc(r.email)}</div>`:""}</td><td>${esc(r.course_ar||"")}</td><td>${t("kind_"+(r.kind||"certificate"))}</td><td>${fmtDate(r.date)}</td><td>${rqStatus(r)}${r.certno?`<div class="mono muted" style="font-size:.78rem">${esc(r.certno)}</div>`:""}</td><td><div class="act">${(r.status||"pending")==="pending"?`<button class="btn btn-gold btn-sm" data-act="rqok" data-i="${i}">${t("approve")}</button><button class="btn btn-ghost btn-sm" data-act="rqno" data-i="${i}">${t("reject")}</button>`:""}${r.certno?`<button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(r.certno)}">${t("view")}</button>`:""}<button class="btn btn-danger btn-sm" data-act="del" data-coll="reqs" data-idx="${i}">${t("del")}</button></div></td></tr>`).join(""):`<tr><td colspan="7" class="muted">${t("no_results")}</td></tr>`}</tbody></table></div></div>`}
@@ -1081,7 +1118,7 @@ const F=(k,l,ty="text",o,ol,extra={})=>({k,l,ty,o,ol,...extra});
 const SCHEMA={
  students:{title:"a_students",f:[F("id","ID"),F("name","name","text",0,0,{req:1}),F("email","email","text",0,0,{req:1}),F("country","country"),F("prog","program","prog"),F("status","status","select",["active","graduated","suspended"]),F("progress","progress","number"),F("joined","date","date")],
   auto:it=>{if(!it.id)it.id=uid("S-");if(!it.joined)it.joined=TODAY}},
- certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("issuer","issued_through","member"),F("name","holder","text",0,0,{req:1}),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
+ certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("issuer","issued_through","member"),F("name","holder","text",0,0,{req:1}),F("name_en","holder_en","text",0,0,{dir:"ltr"}),F("photo","student_photo","image",0,0,{max:600}),F("president","country_president","leader"),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
   auto:it=>{if(!it.no)it.no=nextCertNo(it.prog||({accreditation:"ACC",membership:"MEM",presidency:"PRS",board:"BRD"})[it.kind],it.issued);if(!it.issued)it.issued=TODAY;if(it.sid&&!it.name){const st=person(it.sid);if(st)it.name=pname(st)}}},
  programs:{title:"a_programs",f:[F("id","code","text",0,0,{req:1}),F("track","track","select",[1,2,3],"track"),F("lvl","lvl","number"),F("price","price","number"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("wen","who_en","text",0,0,{dir:"ltr"}),F("war","who_ar","text",0,0,{dir:"rtl"}),F("oen","out_en","text",0,0,{dir:"ltr"}),F("oar","out_ar","text",0,0,{dir:"rtl"})]},
  services:{title:"a_services",auto:it=>{it.id=uid("SV-")},f:[F("ic","icon","select",["train","cert","strat","salon","lead","cpd","verify","book","users","cal","globe","star","sparkle","hanger","brush","scissors","drop","news"],"raw"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("len","list_en","lines",0,0,{dir:"ltr"}),F("lar","list_ar","lines",0,0,{dir:"rtl"})]},
@@ -1090,7 +1127,7 @@ const SCHEMA={
  payments:{title:"a_payments",f:[F("inv","invoice"),F("sid","member","member"),F("en","desc_en","text",0,0,{dir:"ltr"}),F("ar","desc_ar","text",0,0,{dir:"rtl"}),F("amt","amount","number"),F("date","date","date"),F("st","status","select",["paid","due","pending"])],
   auto:it=>{if(!it.inv)it.inv="INV-"+TODAY.slice(0,4)+"-"+String(1000+Math.floor(Math.random()*9000))}},
  admins:{title:"a_admins",f:[F("name","name","text",0,0,{req:1}),F("email","email","text",0,0,{req:1,dir:"ltr"})]},
- people:{title:"a_people",f:[F("cat","category","select",PCATS,"pcat"),F("rank","rank","select",RANK_ORDER,"rank"),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("tar","specialty_t","text",0,0,{dir:"rtl"}),F("ten","specialty_t","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("car","country_ar","text",0,0,{dir:"rtl"}),F("cen","country_en","text",0,0,{dir:"ltr"}),F("certno","cert_short","text",0,0,{dir:"ltr"}),F("can_issue","can_issue","select",["no","yes"],"yn"),F("order","order","number"),F("bioar","bio_ar","textarea",0,0,{dir:"rtl",rows:4}),F("bioen","bio_en","textarea",0,0,{dir:"ltr",rows:4}),F("photo","photo","image",0,0,{max:720}),
+ people:{title:"a_people",f:[F("cat","category","select",PCATS,"pcat"),F("rank","rank","select",RANK_ORDER,"rank"),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("tar","specialty_t","text",0,0,{dir:"rtl"}),F("ten","specialty_t","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("car","country_ar","text",0,0,{dir:"rtl"}),F("cen","country_en","text",0,0,{dir:"ltr"}),F("certno","cert_short","text",0,0,{dir:"ltr"}),F("can_issue","can_issue","select",["no","yes"],"yn"),F("president","resp_president","leader"),F("order","order","number"),F("bioar","bio_ar","textarea",0,0,{dir:"rtl",rows:4}),F("bioen","bio_en","textarea",0,0,{dir:"ltr",rows:4}),F("photo","photo","image",0,0,{max:720}),
   F("acc_email","acc_email","text",0,0,{dir:"ltr",sec:"account"}),F("acc_prog","acc_prog","prog",0,0,{opt0:1}),F("acc_status","acc_status","select",["active","graduated","suspended"]),F("acc_progress","acc_progress","number")],
   auto:it=>{it.id=uid("P-")}},
  trainees:{title:"a_trainees",f:[F("trainer","trainer","trainer"),F("ar","trainee_name","text",0,0,{req:1,dir:"rtl"}),F("en","name_en","text",0,0,{dir:"ltr"}),F("course_ar","course","text",0,0,{dir:"rtl"}),F("course_en","course","text",0,0,{dir:"ltr",suffix:" (EN)"}),F("country","country"),F("date","date","date"),F("certno","cert_no","text",0,0,{dir:"ltr"})],
@@ -1114,9 +1151,9 @@ function editModal(coll,idx){
   if(f.ty==="hidden")return "";
   if(f.ty==="image"){full=true;inp=`<div class="img-up"><img id="${id}_pv" src="${esc(v)}" alt=""${v?"":" hidden"}><input type="hidden" id="${id}" value="${esc(v)}"><label class="btn btn-ghost btn-sm" style="cursor:pointer">${t("upload_img")}<input class="imgUp" data-target="${id}" data-max="${f.max||800}" type="file" accept="image/*" hidden></label><button type="button" class="btn btn-danger btn-sm" data-act="imgclear" data-target="${id}">${t("remove_img")}</button></div>`}
   else if(f.ty==="textarea"||f.ty==="lines"){full=true;inp=`<textarea id="${id}" rows="${f.rows||(f.ty==="lines"?4:3)}"${dir}>${esc(f.ty==="lines"?(v||[]).join("\n"):v)}</textarea>`}
-  else if(["select","prog","office","student","member","trainer"].includes(f.ty)){
-   let opts=f.ty==="prog"?S.data.programs.map(p=>[p.id,L(p)]):f.ty==="office"?S.data.offices.map(o=>[o.id,L(o)]):f.ty==="member"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="trainer"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="student"?S.data.students.map(s=>[s.id,s.id+" — "+s.name]):(f.k==="rank"&&it.cat&&RANKS[it.cat]?RANKS[it.cat]:f.o).map(x=>[x,optLabel(f.ol,x)]);
-   if(f.opt0||f.ty==="member")opts=[["",t("none")],...opts];
+  else if(["select","prog","office","student","member","trainer","leader"].includes(f.ty)){
+   let opts=f.ty==="prog"?S.data.programs.map(p=>[p.id,L(p)]):f.ty==="office"?S.data.offices.map(o=>[o.id,L(o)]):f.ty==="member"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="trainer"?sortPeople(S.data.people||[]).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)]):f.ty==="leader"?sortPeople((S.data.people||[]).filter(p=>p.cat==="leader")).map(p=>[p.id,pname(p)+" — "+t("rank_"+p.rank)+(LX(p,"cen","car")?" — "+LX(p,"cen","car"):"")]):f.ty==="student"?S.data.students.map(s=>[s.id,s.id+" — "+s.name]):(f.k==="rank"&&it.cat&&RANKS[it.cat]?RANKS[it.cat]:f.o).map(x=>[x,optLabel(f.ol,x)]);
+   if(f.opt0||f.ty==="member"||f.ty==="leader")opts=[["",t("none")],...opts];
    inp=`<select id="${id}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?"selected":""}>${esc(b)}</option>`).join("")}</select>`}
   else inp=`<input id="${id}" type="${f.ty==="number"?"number":f.ty==="date"?"date":"text"}"${f.ty==="number"?' step="any"':""} value="${esc(v)}"${f.req?" required":""}${dir}>`;
   if(f.full)full=true;
@@ -1132,6 +1169,9 @@ function saveEdit(f){
  let acc=null;if(coll==="people"){acc={};["acc_email","acc_prog","acc_status","acc_progress"].forEach(k=>{acc[k]=it[k];delete it[k]})}
  if(idx<0){sc.auto&&sc.auto(it);arr.push(it)}
  if(acc)syncAccount(it,acc);
+ if(coll==="certs"&&it.issuer&&it.no){const T=S.data.trainees,ex=T.find(x=>x.certno===it.no),short=v=>v&&v.length<=70?v:"",pr=it.prog?S.data.programs.find(z=>z.id===it.prog):null;
+  const rec={trainer:it.issuer,ar:it.name,en:it.name_en||"",course_ar:short(it.ctar)||(pr?pr.ar:""),course_en:short(it.cten)||(pr?pr.en:""),date:it.issued||"",certno:it.no};
+  if(ex)Object.assign(ex,{trainer:it.issuer,ar:it.name,en:it.name_en||ex.en||"",certno:it.no});else T.push({id:uid("TR-"),country:"",...rec})}
  if(coll==="students"&&S.user?.role==="student"&&S.user.id===it.id)S.user.name=it.name;
  save();closeModal();render();toast(t(idx<0?"added":"updated"))}
 function syncAccount(p,acc){const L2=S.data.students,i=L2.findIndex(x=>x.id===p.id);
@@ -1223,7 +1263,7 @@ V.admin=()=>{
   <div class="panel"><header><h3>${t("a_programs")}</h3></header><div class="tbl-wrap"><table><thead><tr><th>${t("program")}</th><th>${t("track")}</th><th>${t("a_students")}</th><th>${t("a_certs")}</th></tr></thead><tbody>${D.programs.map(p=>`<tr><td><b>${esc(L(p))}</b></td><td>${optLabel("track",p.track)}</td><td class="num">${D.students.filter(s=>s.prog===p.id).length}</td><td class="num">${D.certs.filter(c=>c.prog===p.id).length}</td></tr>`).join("")}</tbody></table></div></div>`}
  else if(S.dTab==="content")body=contentEditor();
  else if(S.dTab==="people"){const pc=S.apc||"all";body=`<h2>${t("a_people")}</h2><div class="tabs" style="margin:0">${["all",...PCATS].map(k=>`<button type="button" class="${k===pc?"on":""}" data-act="apc" data-c="${k}">${k==="all"?t("all"):t("cat_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.people.length:D.people.filter(p=>p.cat===k).length}</span></button>`).join("")}</div>`+crud("people",[["photo",p=>photoBox(p,"tav")],["name",p=>`<b>${esc(p.ar||p.en)}</b>${p.en&&p.ar?`<div class="muted" style="font-size:.8rem">${esc(p.en)}</div>`:""}`],["category",p=>t("cat_"+p.cat)],["rank",p=>`<span class="pill info">${t("rank_"+p.rank)}</span>`],["country",p=>esc(p.car||p.cen||"—")],["account",p=>D.students.some(x=>x.id===p.id)?`<span class="pill ok">${t("has_account")}</span>`:"—"]],{filter:p=>pc==="all"||p.cat===pc,preset:pc!=="all"?{cat:pc,rank:RANKS[pc][0]}:null,extra:p=>`<a class="btn btn-ghost btn-sm" href="#m-${esc(p.id)}">${t("view")}</a><button class="btn btn-ghost btn-sm" data-act="issuefor" data-id="${esc(p.id)}">${t("issue_cert")}</button><button class="btn btn-ghost btn-sm" data-act="trof" data-id="${esc(p.id)}">${t("trainees")} (${traineesOf(p.id).length})</button>`})}
- else if(S.dTab==="trainees"){const tr=S.atr||"all",trs=sortPeople(D.people.filter(p=>p.can_issue==="yes"||D.trainees.some(x=>x.trainer===p.id)));body=`<h2>${t("a_trainees")}</h2><div class="chips">${[["all",t("all_trainers")],...trs.map(p=>[p.id,pname(p)])].map(([k,l])=>`<button type="button" class="${k===tr?"on":""}" data-act="atr" data-id="${esc(k)}">${esc(l)} <span class="num" style="opacity:.7">${k==="all"?D.trainees.length:traineesOf(k).length}</span></button>`).join("")}</div>`+crud("trainees",[["trainee_name",x=>`<b>${esc(x.ar||x.en)}</b>`],["trainer",x=>esc(pname(person(x.trainer))||"—")],["course",x=>esc(x.course_ar||x.course_en||"—")],["date",x=>x.date?fmtDate(x.date):"—"],["cert_no",x=>`<span class="mono">${esc(x.certno||"—")}</span>`]],{filter:x=>tr==="all"||x.trainer===tr,preset:tr!=="all"?{trainer:tr}:null})}
+ else if(S.dTab==="trainees"){const tr=S.atr||"all",trs=sortPeople(D.people.filter(p=>p.can_issue==="yes"||D.trainees.some(x=>x.trainer===p.id)));body=`<h2>${t("a_trainees")}</h2><div class="chips">${[["all",t("all_trainers")],...trs.map(p=>[p.id,pname(p)])].map(([k,l])=>`<button type="button" class="${k===tr?"on":""}" data-act="atr" data-id="${esc(k)}">${esc(l)} <span class="num" style="opacity:.7">${k==="all"?D.trainees.length:traineesOf(k).length}</span></button>`).join("")}</div>`+crud("trainees",[["trainee_name",x=>`<b>${esc(x.ar||x.en)}</b>${respLine(x.trainer)}`],["course",x=>esc(x.course_ar||x.course_en||"—")],["date",x=>x.date?fmtDate(x.date):"—"],["cert_no",x=>`<span class="mono">${esc(x.certno||"—")}</span>`]],{filter:x=>tr==="all"||x.trainer===tr,preset:tr!=="all"?{trainer:tr}:null})}
  else if(S.dTab==="videos")body=`<h2>${t("a_videos")}</h2>`+crud("videos",[["image",v=>{const th=vThumb(v);return th?`<img src="${esc(th)}" alt="" style="width:88px;height:50px;object-fit:cover;border-radius:6px">`:"—"}],["title_ar",v=>`<b>${esc(v.ar||v.en)}</b>`],["category",v=>t("vcat_"+v.cat)],["presenter",v=>esc(pname(person(v.member))||"—")],["featured",v=>t(v.featured==="no"?"no":"yes")]],{extra:v=>`<button class="btn btn-ghost btn-sm" data-act="playv" data-id="${esc(v.id)}">${t("view")}</button>`});
  else if(S.dTab==="posts")body=`<h2>${t("a_posts")}</h2>`+crud("posts",[["type",p=>`<span class="pill info">${t("type_"+(p.type||"article"))}</span>`],["title_ar",p=>`<b>${esc(p.ar||p.en)}</b>`],["date",p=>fmtDate(p.date)],["published",p=>p.published==="no"?`<span class="pill warn">${t("pub_no")}</span>`:`<span class="pill ok">${t("pub_yes")}</span>`]],{extra:p=>`<a class="btn btn-ghost btn-sm" href="#post-${esc(p.id)}">${t("view")}</a>`});
  else if(S.dTab==="gallery")body=`<h2>${t("a_gallery")}</h2>`+crud("gallery",[["image",g=>g.img?`<img src="${esc(g.img)}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px">`:"—"],["title_ar",g=>`<b>${esc(g.ar||g.en||"—")}</b>`],["category",g=>t("gcat_"+g.cat)],["featured",g=>t(g.featured==="no"?"no":"yes")]]);
@@ -1234,7 +1274,7 @@ V.admin=()=>{
  else if(S.dTab==="services")body=`<h2>${t("a_services")}</h2>`+crud("services",[["icon",s=>`<span class="ico" style="display:inline-grid;width:34px;height:34px;place-items:center;color:var(--royal)">${(ICONS[s.ic]||"").replace('<svg','<svg width="20" height="20"')}</span>`],["name_ar",s=>`<b>${esc(s.ar)}</b>`],["name_en",s=>esc(s.en)]]);
  else if(S.dTab==="offices")body=`<h2>${t("a_offices")}</h2>`+crud("offices",[["city",o=>`<b>${esc(L(o))}</b>`],["country",o=>esc(S.lang==="ar"?o.car:o.cen)],["region",o=>t(o.region)],["type",o=>`<span class="pill ${o.type}">${optLabel("otype",o.type)}</span>`],["phone",o=>`<span class="mono">${esc(o.phone||"—")}</span>`]]);
  else if(S.dTab==="students")body=`<h2>${t("a_students")}</h2>${REAL?`<p class="muted">${t("students_hint_real")}</p>`:""}`+crud("students",[["ID",s=>`<span class="mono">${esc(s.id)}</span>`],["name",s=>`<b>${esc(s.name)}</b><div class="muted" style="font-size:.8rem">${esc(s.email)}</div>`],["country",s=>esc(s.country)],["program",s=>esc(L(prog(s.prog)))],["progress",s=>`<div style="min-width:90px"><div class="prog"><i style="width:${+s.progress||0}%"></i></div><span class="num muted" style="font-size:.78rem">${+s.progress||0}%</span></div>`],["status",s=>stPill(s.status)]],{extra:(s)=>`<button class="btn btn-ghost btn-sm" data-act="issuefor" data-id="${esc(s.id)}">${t("issue_cert")}</button>`});
- else if(S.dTab==="certs"){const ck=S.ack||"all";body=`<h2>${t("a_certs")}</h2><div class="tabs" style="margin:0">${["all",...CKINDS].map(k=>`<button type="button" class="${k===ck?"on":""}" data-act="ack" data-k="${k}">${k==="all"?t("all"):t("kind_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.certs.length:D.certs.filter(c=>(c.kind||"certificate")===k).length}</span></button>`).join("")}</div>`+crud("certs",[["cert_no",c=>`<span class="mono">${esc(c.no)}</span>`],["kind",c=>`<span class="pill info">${t("kind_"+(c.kind||"certificate"))}</span>`],["holder",c=>`<b>${esc(c.name)}</b>`],["program",c=>esc(certLabel(c))],["issued",c=>fmtDate(c.issued)],["expires",c=>c.expires?fmtDate(c.expires):"—"],["status",c=>stPill(certStatus(c))]],{extra:(c)=>`<button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(c.no)}">${t("view")}</button>${c.status==="revoked"?`<button class="btn btn-ghost btn-sm" data-act="restore" data-no="${esc(c.no)}">${t("restore")}</button>`:`<button class="btn btn-ghost btn-sm" data-act="revoke" data-no="${esc(c.no)}">${t("revoke")}</button>`}`,filter:c=>ck==="all"||(c.kind||"certificate")===ck,preset:ck!=="all"?{kind:ck}:null})}
+ else if(S.dTab==="certs"){const ck=S.ack||"all";body=`<h2>${t("a_certs")}</h2><div class="tabs" style="margin:0">${["all",...CKINDS].map(k=>`<button type="button" class="${k===ck?"on":""}" data-act="ack" data-k="${k}">${k==="all"?t("all"):t("kind_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.certs.length:D.certs.filter(c=>(c.kind||"certificate")===k).length}</span></button>`).join("")}</div>`+crud("certs",[["cert_no",c=>`<span class="mono">${esc(c.no)}</span>`],["kind",c=>`<span class="pill info">${t("kind_"+(c.kind||"certificate"))}</span>`],["holder",c=>`<div style="display:flex;gap:10px;align-items:center">${c.photo?`<img src="${esc(c.photo)}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none">`:""}<div><b>${esc(c.name)}</b>${respLine(c.issuer)}</div></div>`],["program",c=>{const l=certLabel(c);return `<span title="${esc(l)}">${esc(l.length>60?l.slice(0,58)+"…":l)}</span>`}],["issued",c=>fmtDate(c.issued)],["expires",c=>c.expires?fmtDate(c.expires):"—"],["status",c=>stPill(certStatus(c))]],{extra:(c)=>`<button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(c.no)}">${t("view")}</button>${c.status==="revoked"?`<button class="btn btn-ghost btn-sm" data-act="restore" data-no="${esc(c.no)}">${t("restore")}</button>`:`<button class="btn btn-ghost btn-sm" data-act="revoke" data-no="${esc(c.no)}">${t("revoke")}</button>`}`,filter:c=>ck==="all"||(c.kind||"certificate")===ck,preset:ck!=="all"?{kind:ck}:null})}
  else if(S.dTab==="apps")body=`<h2>${t("a_apps")}</h2>`+crud("apps",[["ID",a=>`<span class="mono">${esc(a.id)}</span>`],["name",a=>`<b>${esc(a.name)}</b><div class="muted" style="font-size:.8rem">${esc(a.email)}</div>`],["country",a=>esc(a.country)],["program",a=>esc(L(prog(a.prog)))],["experience",a=>`<span class="num">${esc(a.exp)}</span>`],["date",a=>fmtDate(a.date)],["status",a=>stPill(a.status)]],{extra:(a)=>a.status==="new"?`<button class="btn btn-gold btn-sm" data-act="appok" data-id="${esc(a.id)}">${t("approve")}</button><button class="btn btn-ghost btn-sm" data-act="appno" data-id="${esc(a.id)}">${t("reject")}</button>`:""});
  else if(S.dTab==="inq"){
   D.inq.forEach(i=>i.read=true);save();
@@ -1244,7 +1284,7 @@ V.admin=()=>{
  return dashShell(items,body)};
 
 /* ---------- modals ---------- */
-function modal(html){const r=document.getElementById("modalRoot");r.innerHTML=`<div class="modal" data-act="mclose"><div class="box" onclick="event.stopPropagation()"><button class="x" type="button" data-act="mclose" aria-label="${t("close")}">✕</button>${html}</div></div>`}
+function modal(html){const r=document.getElementById("modalRoot");r.innerHTML=`<div class="modal" data-act="mclose"><div class="box"><button class="x" type="button" data-act="mclose" aria-label="${t("close")}">✕</button>${html}</div></div>`}
 function closeModal(){document.getElementById("modalRoot").innerHTML=""}
 function certDoc(c){const k=c.kind||"certificate",ttl=certLabel(c),p=c.prog?S.data.programs.find(x=>x.id===c.prog):null,tEn=c.cten||(p?p.en:""),tAr=c.ctar||(p?p.ar:"");
  const line={certificate:"has fulfilled all requirements and is hereby awarded",accreditation:"is hereby accredited as",membership:"is hereby admitted as a member of the Federation",presidency:"is hereby appointed as",board:"is hereby appointed a member of the Global Board of Directors"}[k];
@@ -1283,7 +1323,7 @@ function render(){
  document.getElementById("footer").hidden=dash;
  if(!dash)document.getElementById("footer").innerHTML=`<div class="wrap"><div><div class="brand"><img src="${logo()}" alt="" style="width:52px;height:52px"><span><b>IFBE</b></span></div><p style="margin-top:12px;max-width:40ch;font-size:.9rem">${t("footer_about")}</p><div class="accr-row" style="margin-top:14px">${accrLogos()}</div></div>
  <div><h4>${t("quick")}</h4>${["about","programs","services","fashion","directory","videos","news","offices"].map(k=>`<a href="#${k}">${t("nav_"+k)}</a>`).join("")}</div>
- <div><h4>${t("nav_programs")}</h4>${PROGRAMS.map(p=>`<a href="#programs">${L(p)}</a>`).join("")}</div>
+ <div><h4>${t("nav_programs")}</h4>${PROGRAMS.map(p=>`<a href="#programs" data-act="goprog" data-id="${esc(p.id)}">${L(p)}</a>`).join("")}</div>
  <div><h4>${t("portals")}</h4><a href="#verify">${t("nav_verify")}</a><a href="#login" data-act="role" data-r="student">${t("student_portal")}</a><a href="#login" data-act="role" data-r="admin">${t("admin_portal")}</a><a href="#contact">${t("nav_contact")}</a></div></div>
  <div class="wrap base"><span>© ${TODAY.slice(0,4)} ${t("fullName")}. ${t("rights")}</span><span dir="ltr">${esc([S.data.settings.email,S.data.settings.phone,S.data.settings.website].filter(Boolean).join(" · "))}</span><span>${["facebook","instagram","linkedin","tiktok"].filter(k=>S.data.settings[k]).map(k=>`<a href="${esc(/^https?:/.test(S.data.settings[k])?S.data.settings[k]:"https://"+S.data.settings[k])}" target="_blank" rel="noopener" style="display:inline;margin-inline-end:12px">${k[0].toUpperCase()+k.slice(1)}</a>`).join("")}</span></div>`;
  if(view==="home")drawGlobe();
@@ -1309,16 +1349,19 @@ function drawGlobe(){
 document.getElementById("langBtn").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";save();render()};
 document.getElementById("burger").onclick=()=>document.getElementById("nav").classList.toggle("open");
 addEventListener("hashchange",()=>{closeModal();const v=location.hash.slice(1);if(v!=="student"&&v!=="admin"){S.q=""}render()});
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#mcTest")){testMail();return}
+document.addEventListener("click",e=>{const sa=e.target.closest&&e.target.closest('a[href^="#"]');
+ if(sa&&!sa.dataset.act&&sa.getAttribute("href")===(location.hash||"#home")&&sa.getAttribute("href").length>1){e.preventDefault();closeModal();document.querySelector(".nav.open,.mnav.open")?.classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});return}
+ const gp=e.target.closest&&e.target.closest('[data-act="goprog"]');if(gp){e.preventDefault();const id=gp.dataset.id,jump=()=>{const el=document.getElementById("prog-"+id);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}};if(location.hash!=="#programs"){location.hash="programs";setTimeout(jump,120)}else jump();return}if(e.target.closest&&e.target.closest("#mcTest")){testMail();return}
  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,D=S.data;
  if(a==="mclose"){if(e.target===b||b.tagName==="BUTTON"){dropTmp();closeModal()}return}
  if(a==="apply")applyModal(b.dataset.p);
  if(a==="sample"){document.getElementById("vno").value=b.dataset.no;document.getElementById("vform").requestSubmit()}
  if(a==="showcert"){const c=D.certs.find(x=>x.no===b.dataset.no)||(S.vfound&&S.vfound.no===b.dataset.no?S.vfound:null);if(c){const adm=S.user?.role==="admin",own=S.user?.role==="student"&&D.certs.some(x=>x.no===c.no);openCert(c,{download:adm||own,email:adm})}}
- if(a==="rqadd"){const box=document.getElementById("rqRows");box.insertAdjacentHTML("beforeend",rqRow(box.children.length));box.lastElementChild.querySelector("input").focus()}
+ if(a==="rqadd"){const box=document.getElementById("rqRows");box.insertAdjacentHTML("beforeend",rqRow(uid("r")));box.lastElementChild.querySelector("input").focus()}
  if(a==="rqdel"){const box=document.getElementById("rqRows");if(box.children.length>1)b.closest(".rq-row").remove()}
  if(a==="rqcert"){const r=(D.reqs||[]).find(x=>x.id===b.dataset.id);if(r&&r.cert)openCert(r.cert,{download:true})}
  if(a==="arf"){S.arf=b.dataset.f;render()}
+ if(a==="accr"){const k=b.dataset.k;modal(`<div style="text-align:center;display:grid;gap:14px;justify-items:center"><div class="accr-logo" style="width:220px;height:130px;padding:14px"><img src="${accrLogo(k)}" alt=""></div><h2 style="font-size:1.4rem">${esc(t(k+"_t"))}</h2><p class="muted" style="max-width:52ch">${esc(t(k+"_d"))}</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn btn-gold" href="#verify">${t("cta_verify")}</a><a class="btn btn-ghost" href="#about">${t("nav_about")}</a></div></div>`)}
  if(a==="mcopen"){S.mcOpen=true;render()}
  if(a==="rqok"){approveRequest(D.reqs[+b.dataset.i]);save();render();toast(t("issued_ok"))}
  if(a==="rqno"){const r=D.reqs[+b.dataset.i];if(r){r.status="rejected";save();render()}}
@@ -1368,7 +1411,7 @@ document.addEventListener("change",e=>{const id=e.target.id;if(!S.em)return;if(i
 document.addEventListener("submit",e=>{if(e.target.id==="emform"){e.preventDefault();sendEmail();return}
  if(e.target.id==="mcform"){e.preventDefault();saveMailCfg();return}
  if(e.target.id==="rqform"){e.preventDefault();const iss=meIssuer();if(!iss)return;const f=e.target,val=id=>(document.getElementById(id)?.value||"").trim(),btn=f.querySelector("[type=submit]");
-  const rows=[...f.querySelectorAll(".rq-row")].map(r=>({ar:r.querySelector(".rq_ar").value.trim(),en:r.querySelector(".rq_en").value.trim(),country:r.querySelector(".rq_country").value.trim(),email:r.querySelector(".rq_email").value.trim()})).filter(r=>r.ar);
+  const rows=[...f.querySelectorAll(".rq-row")].map(r=>({ar:r.querySelector(".rq_ar").value.trim(),en:r.querySelector(".rq_en").value.trim(),country:r.querySelector(".rq_country").value.trim(),email:r.querySelector(".rq_email").value.trim(),photo:r.querySelector(".rq_photo")?.value||""})).filter(r=>r.ar);
   if(!rows.length)return;const batch=uid("B-");
   rows.forEach(r=>S.data.reqs.push({id:uid("RQ-"),batch,issuer:iss.id,kind:val("rq_kind")||"certificate",course_ar:val("rq_course_ar"),course_en:val("rq_course_en"),date:val("rq_date")||TODAY,...r,status:"pending",created:new Date().toISOString()}));
   btn.disabled=true;(REAL?sync():Promise.resolve(save()||true)).then(ok=>{btn.disabled=false;if(ok!==false){toast(t("rq_sent"));render()}else{S.data.reqs=S.data.reqs.filter(r=>r.batch!==batch)}});return}
