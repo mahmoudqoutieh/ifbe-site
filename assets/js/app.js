@@ -899,7 +899,7 @@ V.student=()=>{
 Object.assign(I18N.en,{
  kind_appointment:"Appointment certificate",student_photo:"Holder photo (shown on the certificate)",country_president:"Responsible country president",resp_president:"Responsible president",trainer_lbl:"Trainer",resp_lbl:"Responsible",holder_en:"Holder name (English)",rq_photo:"Photo",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
  can_issue:"May request certificates for students",can_issue_hint:"Approved trainers and presidents can request certificates for their students from their own portal.",
- dl_png:"Download image (PNG)",dl_pdf:"Download PDF",preparing:"Preparing the certificate…",send_by_email:"Send by email",
+ dl_png:"Download image (PNG)",dl_pdf:"Download PDF",dl_pdf_both:"PDF — Arabic + English",preparing:"Preparing the certificate…",send_by_email:"Send by email",
  d_requests:"Request certificates",d_mystudents:"My students",rq_intro:"Fill in your students' details. The administration reviews each request; once approved the certificate is issued and appears here for download.",
  rq_common:"Course details (apply to all students)",rq_students:"Students",add_row:"Add student",remove:"Remove",rq_submit:"Send request",rq_sent:"Request sent. You will see the certificate here once it is approved.",
  rq_mine:"My requests",rq_none:"No requests yet.",st_pending:"Under review",st_approved:"Approved",st_rejected:"Rejected",
@@ -915,7 +915,7 @@ Object.assign(I18N.en,{
 Object.assign(I18N.ar,{
  kind_appointment:"شهادة تعيين",student_photo:"صورة صاحب الشهادة (تظهر على الشهادة)",country_president:"رئيس الدولة المسؤول",resp_president:"الرئيس المسؤول",trainer_lbl:"المدرب",resp_lbl:"المسؤول",holder_en:"اسم صاحب الشهادة (إنجليزي)",rq_photo:"الصورة",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
  can_issue:"مخوّل بطلب شهادات لطلابه",can_issue_hint:"المدربون والرؤساء المعتمدون يطلبون شهادات لطلابهم من بوابتهم الخاصة.",
- dl_png:"تنزيل صورة PNG",dl_pdf:"تنزيل PDF",preparing:"جارٍ تجهيز الشهادة…",send_by_email:"إرسال بالبريد",
+ dl_png:"تنزيل صورة PNG",dl_pdf:"تنزيل PDF",dl_pdf_both:"PDF للنسختين (عربي + إنجليزي)",preparing:"جارٍ تجهيز الشهادة…",send_by_email:"إرسال بالبريد",
  d_requests:"طلب شهادات",d_mystudents:"طلابي",rq_intro:"عبّئ بيانات طلابك. تراجع الإدارة كل طلب، وعند الموافقة تصدر الشهادة وتظهر هنا للتنزيل.",
  rq_common:"بيانات الدورة (لكل الطلاب)",rq_students:"الطلاب",add_row:"إضافة طالب",remove:"حذف",rq_submit:"إرسال الطلب",rq_sent:"تم إرسال الطلب. ستظهر الشهادة هنا بعد الموافقة عليها.",
  rq_mine:"طلباتي",rq_none:"لا توجد طلبات بعد.",st_pending:"قيد المراجعة",st_approved:"تمت الموافقة",st_rejected:"مرفوض",
@@ -949,7 +949,8 @@ function wrapLines(x,txt,maxW,font,maxLines){x.font=font;const words=String(txt|
  for(const w of words){const tryL=cur?cur+" "+w:w;if(x.measureText(tryL).width<=maxW||!cur)cur=tryL;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);
  if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=keep[maxLines-1]+" "+lines.slice(maxLines).join(" ");return null}return lines}
 // fit a paragraph into maxLines by shrinking the font only as much as needed
-function fitPara(x,txt,maxW,size,minSize,weight,maxLines){for(let s=size;s>=minSize;s-=2){const f=`${weight} ${s}px Cairo, Tahoma, sans-serif`,l=wrapLines(x,txt,maxW,f,maxLines);if(l)return {size:s,font:f,lines:l}}const f=`${weight} ${minSize}px Cairo, Tahoma, sans-serif`;x.font=f;const words=String(txt).split(/\s+/),lines=[];let cur="";for(const w of words){const t2=cur?cur+" "+w:w;if(x.measureText(t2).width<=maxW||!cur)cur=t2;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return {size:minSize,font:f,lines}}
+const CERT_FONT="Amiri, 'Times New Roman', serif";
+function fitPara(x,txt,maxW,size,minSize,weight,maxLines){for(let s=size;s>=minSize;s-=2){const f=`${weight} ${s}px ${CERT_FONT}`,l=wrapLines(x,txt,maxW,f,maxLines);if(l)return {size:s,font:f,lines:l}}const f=`${weight} ${minSize}px ${CERT_FONT}`;x.font=f;const words=String(txt).split(/\s+/),lines=[];let cur="";for(const w of words){const t2=cur?cur+" "+w:w;if(x.measureText(t2).width<=maxW||!cur)cur=t2;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return {size:minSize,font:f,lines}}
 const normCountry=s=>String(s||"").replace(/[ً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase().split(/[\s,،\-]+/).map(w=>w.replace(/^ال/,"")).filter(w=>w.length>2&&!["مملكه","عربيه","دوله","جمهوريه","متحده","هاشميه","فرع","kingdom","state","republic","of","the"].includes(w));
 const sameCountry=(a,b)=>{const A=normCountry(a),B=normCountry(b);return A.length&&B.length&&A.some(w=>B.includes(w))};
 function certPresident(c){const P=S.data.people||[];if(c.president)return person(c.president)||null;
@@ -962,16 +963,16 @@ function certSigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="gl
  if(iss&&iss!==founder&&iss!==pres)out.push({p:iss,ar:iss.cat==="leader"?(I18N.ar["rank_"+iss.rank]||"الجهة المانحة"):"المدرب المانح",en:iss.cat==="leader"?(I18N.en["rank_"+iss.rank]||"Issued through"):"Granting Trainer"});
  if(pres&&pres!==founder)out.push({p:pres,ar:"رئيس الاتحاد في الدولة",en:"Country President"});
  out.push({p:founder,ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"});return out}
-async function renderCert(c){
- const W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
- try{await Promise.all(["700 60px Cinzel","600 60px Cinzel","800 60px Cairo","700 60px Cairo","600 40px Cairo","500 40px Cairo"].map(f=>document.fonts.load(f)))}catch(e){}
- const AR="Cairo, Tahoma, sans-serif",EN="Cinzel, Georgia, serif",NAVY="#06235C",BLUE="#0E5BD8",SKY="#29A9E8",GREY="#55627E",ORANGE="#E8740F";
+const fmtDateAr=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
+async function renderCert(c,lang="ar"){
+ const AR_=lang==="ar",W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ try{await Promise.all(["400 38px Amiri","700 38px Amiri"].map(f=>document.fonts.load(f,"ابج abc")))}catch(e){}
+ const FF=CERT_FONT,NAVY="#06235C",BLUE="#0E5BD8",SKY="#29A9E8",GREY="#55627E",ORANGE="#E8740F",DIR=AR_?"rtl":"ltr";
  const k=c.kind||"certificate",[kEn,lineEn]=CERT_TXT[k]||CERT_TXT.certificate,kAr=I18N.ar["cd_"+k]||I18N.ar["kind_"+k]||"",lineAr=CERT_TXT_AR[k]||"";
  const p=c.prog?S.data.programs.find(z=>z.id===c.prog):null,tAr=c.ctar||(p?p.ar:""),tEn=c.cten||(p?p.en:"");
- const holder=c.sid?person(c.sid):null,nameEn=c.name_en||(holder&&holder.en)||"";
+ const holder=c.sid?person(c.sid):null,nameAr=c.name||"",nameEn=c.name_en||(holder&&holder.en)||nameAr;
  const [lg,photo,...acc]=await Promise.all([loadImg(logo()),loadImg(c.photo||(holder&&holder.photo&&holder.photo!=="PH"?holder.photo:"")),...ACCR_KEYS.map(a=>loadImg(accrLogo(a)))]);
- let qr=null;try{qr=await qrCanvas(verifyLink(c.no),200)}catch(e){}
- const T=(txt,X,Y,font,color,dir)=>{x.font=font;x.fillStyle=color;x.direction=dir||(/[؀-ۿ]/.test(txt)?"rtl":"ltr");x.fillText(txt,X,Y);x.direction="ltr"};
+ const T=(txt,X,Y,font,color,dir)=>{x.font=font;x.fillStyle=color;x.direction=dir||(/[\u0600-\u06FF]/.test(txt)?"rtl":"ltr");x.fillText(txt,X,Y);x.direction="ltr"};
  // paper
  x.fillStyle="#FFFEFA";x.fillRect(0,0,W,H);
  let g=x.createRadialGradient(W/2,H*.45,60,W/2,H*.45,1000);g.addColorStop(0,"rgba(92,200,245,.10)");g.addColorStop(1,"rgba(92,200,245,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -979,59 +980,70 @@ async function renderCert(c){
  if(lg){x.globalAlpha=.055;x.drawImage(lg,W/2-360,H/2-300,720,720);x.globalAlpha=1}
  // frame
  x.fillStyle=NAVY;[[0,0,W,26],[0,H-26,W,26],[0,0,26,H],[W-26,0,26,H]].forEach(r=>x.fillRect(...r));
- const tri=["#1E6FD9","#29A9E8","#F59A1B","#E0261B"];tri.forEach((col,i)=>{x.fillStyle=col;x.fillRect(26+i*(W-52)/4,26,(W-52)/4,8);x.fillRect(26+i*(W-52)/4,H-34,(W-52)/4,8)});
+ ["#1E6FD9","#29A9E8","#F59A1B","#E0261B"].forEach((col,i)=>{x.fillStyle=col;x.fillRect(26+i*(W-52)/4,26,(W-52)/4,8);x.fillRect(26+i*(W-52)/4,H-34,(W-52)/4,8)});
  x.strokeStyle=SKY;x.lineWidth=3;x.strokeRect(56,64,W-112,H-128);x.strokeStyle="rgba(6,35,92,.28)";x.lineWidth=1.2;x.strokeRect(68,76,W-136,H-152);
  const corner=(cx,cy,sx,sy)=>{x.strokeStyle=ORANGE;x.lineWidth=6;x.beginPath();x.moveTo(cx,cy+sy*90);x.lineTo(cx,cy);x.lineTo(cx+sx*90,cy);x.stroke();x.strokeStyle=BLUE;x.lineWidth=3;x.beginPath();x.moveTo(cx+sx*14,cy+sy*60);x.lineTo(cx+sx*14,cy+sy*14);x.lineTo(cx+sx*60,cy+sy*14);x.stroke()};
  corner(84,92,1,1);corner(W-84,92,-1,1);corner(84,H-92,1,-1);corner(W-84,H-92,-1,-1);
- // top row: QR (left) · logo (center) · photo (right)
- if(qr){x.fillStyle="#fff";x.strokeStyle="rgba(6,35,92,.18)";x.lineWidth=2;x.fillRect(190,140,216,216);x.strokeRect(190,140,216,216);x.drawImage(qr,198,148,200,200);x.textAlign="center";T("Scan to verify · امسح للتحقق",298,388,`500 20px ${AR}`,GREY)}
+ // top row: accreditation logos · logo · photo (mirrored for Arabic)
+ const sideL=300,sideR=W-300,logoX=AR_?sideR:sideL,photoX=AR_?sideL:sideR;
  if(lg)x.drawImage(lg,W/2-115,92,230,230);
- if(photo){const cx=W-300,cy=250,R=128;x.save();x.shadowColor="rgba(6,35,92,.35)";x.shadowBlur=30;x.shadowOffsetY=10;x.beginPath();x.arc(cx,cy,R+16,0,Math.PI*2);x.fillStyle="#fff";x.fill();x.restore();
+ {const ac=acc.filter(Boolean),bw=230,bh=74,gap=14,tot=ac.length*bh+(ac.length-1)*gap,x0=logoX-bw/2;let yy=250-tot/2;
+  ac.forEach(im=>{x.save();x.shadowColor="rgba(6,35,92,.18)";x.shadowBlur=14;x.shadowOffsetY=4;x.fillStyle="#fff";x.fillRect(x0,yy,bw,bh);x.restore();x.strokeStyle="rgba(6,35,92,.12)";x.lineWidth=1.5;x.strokeRect(x0,yy,bw,bh);
+   const r=Math.min((bw-24)/im.width,(bh-14)/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,x0+(bw-w)/2,yy+(bh-h)/2,w,h);yy+=bh+gap})}
+ if(photo){const cx=photoX,cy=250,R=128;x.save();x.shadowColor="rgba(6,35,92,.35)";x.shadowBlur=30;x.shadowOffsetY=10;x.beginPath();x.arc(cx,cy,R+16,0,Math.PI*2);x.fillStyle="#fff";x.fill();x.restore();
   const rg=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg.addColorStop(0,"#1E6FD9");rg.addColorStop(.5,"#5CC8F5");rg.addColorStop(1,"#C3CAD6");x.beginPath();x.arc(cx,cy,R+10,0,Math.PI*2);x.lineWidth=8;x.strokeStyle=rg;x.stroke();
   x.save();x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.clip();const s=Math.max(2*R/photo.width,2*R/photo.height),w=photo.width*s,h=photo.height*s;x.drawImage(photo,cx-w/2,cy-h/2.4,w,h);x.restore()}
  x.textAlign="center";x.textBaseline="alphabetic";
- T("INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",W/2,372,`700 ${fitText(x,"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",1040,44,`700 {s}px ${EN}`)}px ${EN}`,NAVY,"ltr");
- T("الاتحاد الدولي لخبراء التجميل",W/2,422,`700 38px ${AR}`,BLUE,"rtl");
- // title
- const tg=x.createLinearGradient(W/2-450,0,W/2+450,0);tg.addColorStop(0,"#F59A1B");tg.addColorStop(1,"#D9301A");
- x.font=`700 ${fitText(x,kEn,1300,72,`700 {s}px ${EN}`)}px ${EN}`;x.fillStyle=tg;x.fillText(kEn,W/2,512);
- T(kAr,W/2,575,`800 52px ${AR}`,ORANGE,"rtl");
- x.fillStyle=SKY;x.fillRect(W/2-170,598,340,3);x.save();x.translate(W/2,599);x.rotate(Math.PI/4);x.fillStyle=ORANGE;x.fillRect(-8,-8,16,16);x.restore();
- T("This certificate is awarded to  ·  تُمنح هذه الشهادة إلى",W/2,650,`600 30px ${AR}`,GREY,"ltr");
- // name
- const nm=c.name||"";const ns=fitText(x,nm,1450,104,`800 {s}px ${AR}`);T(nm,W/2,760,`800 ${ns}px ${AR}`,NAVY);
- let y=760;if(nameEn&&nameEn!==nm){y+=54;T(nameEn,W/2,y,`600 ${fitText(x,nameEn,1300,44,`600 {s}px ${EN}`)}px ${EN}`,BLUE,"ltr")}
- y+=28;const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,y,1040,3);
- // statement + title / body
- y+=46;const longAr=tAr&&tAr.length>70;
- if(!longAr){const st=`${lineEn}  ·  ${lineAr}`;T(st,W/2,y,`600 ${fitText(x,st,1500,30,`600 {s}px ${AR}`)}px ${AR}`,"#3D5570","ltr");y+=56}
- if(tAr){const f=fitPara(x,tAr,1480,longAr?44:54,30,700,3);f.lines.forEach((l,i)=>{T(l,W/2,y+i*f.size*1.45,f.font,BLUE,"rtl")});y+=(f.lines.length-1)*f.size*1.45+f.size*1.2}
- if(tEn){const f=fitPara(x,tEn,1480,longAr?30:36,22,500,2);x.font=f.font.replace("Cairo",'"IBM Plex Sans", Cairo');f.lines.forEach((l,i)=>T(l,W/2,y+i*f.size*1.4,f.font,"#3D5570","ltr"));y+=f.lines.length*f.size*1.4}
- // accreditation logos
- const sigTop=1165,room=sigTop-y-40,ah=Math.max(52,Math.min(90,room-20)),aw=ah*1.6,gap=30,ac=acc.filter(Boolean),tw=ac.length*aw+(ac.length-1)*gap,ay=Math.min(y+20,sigTop-ah-36);let ax=W/2-tw/2;
- if(room>30)ac.forEach(im=>{const r=Math.min(aw/im.width,ah/im.height),w=im.width*r,h=im.height*r;x.fillStyle="#fff";x.fillRect(ax-6,ay-6,aw+12,ah+12);x.drawImage(im,ax+(aw-w)/2,ay+(ah-h)/2,w,h);ax+=aw+gap});
- // signatures
- const sg=certSigners(c),colW=Math.min(560,1640/sg.length),sx0=W/2-colW*sg.length/2;
- sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2;const nmS=s.p?pname(s.p):"";
-  if(nmS)T(nmS,cx,sigTop+22,`700 ${fitText(x,nmS,colW-60,32,`700 {s}px ${AR}`)}px ${AR}`,NAVY);
+ // one medium size for all text except the signature block
+ const FS=40,LH=66,wt=w=>w>=600?700:400,F=w=>`${wt(w)} ${FS}px ${FF}`;
+ const line=(txt,yy,w,color,maxW=1460)=>{const sz=fitText(x,txt,maxW,FS,`${wt(w)} {s}px ${FF}`);T(txt,W/2,yy,`${wt(w)} ${sz}px ${FF}`,color,DIR)};
+ const rule=yy=>{x.fillStyle=SKY;x.fillRect(W/2-170,yy,340,3);x.save();x.translate(W/2,yy+1);x.rotate(Math.PI/4);x.fillStyle=ORANGE;x.fillRect(-8,-8,16,16);x.restore()};
+ const rankT=holder&&holder.rank?(I18N[AR_?"ar":"en"]["rank_"+holder.rank]||""):"",body=(AR_?tAr:tEn)||rankT,longB=body&&body.length>70;
+ // build the text block, then centre it vertically between the header and the signatures
+ const ops=[],add=(h,fn)=>ops.push([h,fn]);
+ add(LH,yy=>line(AR_?"الاتحاد الدولي لخبراء التجميل":"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",yy,700,NAVY,1100));
+ add(30,yy=>line(AR_?kAr:kEn,yy,700,ORANGE));add(LH+10,yy=>rule(yy));
+ add(LH+6,yy=>line(AR_?"تُمنح هذه الشهادة إلى":"This certificate is awarded to",yy,400,GREY));
+ add(26,yy=>line(AR_?nameAr:nameEn,yy,700,NAVY));
+ add(LH,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
+ if(!longB&&body&&(AR_?lineAr:lineEn))add(LH,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
+ if(body){const f0=F(700),l0=wrapLines(x,body,1460,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1460,FS,28,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
+ const blockH=ops.reduce((a,o)=>a+o[0],0),top0=395,bottom=1080;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
+ ops.forEach(([h,fn])=>{fn(y);y+=h});
+ // signatures (reading order: founder first)
+ const sigTop=1150;let sg=certSigners(c);if(!AR_)sg=sg.slice().reverse();
+ const colW=Math.min(560,1640/sg.length),sx0=W/2-colW*sg.length/2;
+ sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
+  if(nmS)T(nmS,cx,sigTop+22,`700 ${fitText(x,nmS,colW-60,32,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
   x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+50,sigTop+42);x.lineTo(cx+colW/2-50,sigTop+42);x.stroke();
-  T(s.ar,cx,sigTop+80,`600 ${fitText(x,s.ar,colW-40,24,`600 {s}px ${AR}`)}px ${AR}`,"#3D5570","rtl");T(s.en,cx,sigTop+112,`500 20px ${AR}`,GREY,"ltr")});
+  const role=AR_?s.ar:s.en;T(role,cx,sigTop+86,`400 ${fitText(x,role,colW-40,28,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
  // bottom strip
- const bits=[`No. ${c.no||""}  ·  رقم الشهادة`,`Issued ${c.issued?fmtDateEn(c.issued):"—"}  ·  تاريخ الإصدار`];if(c.expires)bits.push(`Valid until ${fmtDateEn(c.expires)}  ·  صالحة حتى`);
- x.fillStyle="rgba(6,35,92,.06)";x.fillRect(260,1296,W-520,46);T(bits.join("     |     "),W/2,1328,`600 ${fitText(x,bits.join("     |     "),W-560,24,`600 {s}px ${AR}`)}px ${AR}`,NAVY,"ltr");
+ const bits=AR_?[`رقم الشهادة: ${c.no||""}`,`تاريخ الإصدار: ${c.issued?fmtDateAr(c.issued):"—"}`].concat(c.expires?[`صالحة حتى: ${fmtDateAr(c.expires)}`]:[])
+  :[`Certificate No.: ${c.no||""}`,`Date of issue: ${c.issued?fmtDateEn(c.issued):"—"}`].concat(c.expires?[`Valid until: ${fmtDateEn(c.expires)}`]:[]);
+ const strip=bits.join("   |   ");x.fillStyle="rgba(6,35,92,.06)";x.fillRect(200,1290,W-400,58);T(strip,W/2,1331,`700 ${fitText(x,strip,W-440,FS-4,`700 {s}px ${FF}`)}px ${FF}`,NAVY,DIR);
  return cv}
 const fmtDateEn=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
-function certFile(c,ext){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+"."+ext)}
+function certFile(c,ext,lang){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+(lang?"-"+lang.toUpperCase():"")+"."+ext)}
 function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)}
 async function openCert(c,opts={}){
- modal(`<div class="certview"><div class="cv-stage" id="cvStage"><p class="muted" style="padding:40px;text-align:center">${t("preparing")}</p></div>
- ${opts.download?`<div class="cv-actions"><button class="btn btn-gold" type="button" data-act="cvpng">${ico("file",16)} ${t("dl_png")}</button><button class="btn btn-royal" type="button" data-act="cvpdf">${ico("file",16)} ${t("dl_pdf")}</button>${opts.email?`<button class="btn btn-ghost" type="button" data-act="cvmail">${t("send_by_email")}</button>`:""}</div>`:""}</div>`);
- S.cvCert=c;document.querySelectorAll(".cv-actions [data-act]").forEach(btn=>btn.onclick=()=>{const k=btn.dataset.act;
-  if(k==="cvpng"&&S.cvCanvas)S.cvCanvas.toBlob(bl=>dlBlob(bl,certFile(S.cvCert,"png")),"image/png");
-  if(k==="cvpdf")certPdf().catch(err=>toast(err.message));
-  if(k==="cvmail")mailCert(S.cvCert)});
- try{const cv=await renderCert(c);S.cvCanvas=cv;const st=document.getElementById("cvStage");if(st&&S.cvCert===c){st.innerHTML="";const im=new Image();im.src=cv.toDataURL("image/jpeg",.9);im.alt=c.no;st.appendChild(im)}}catch(e){console.error(e);const st=document.getElementById("cvStage");if(st)st.innerHTML=certDoc(c)}}
-async function certPdf(){const c=S.cvCert,cv=S.cvCanvas;if(!cv)return;await loadScript(PDF_SRC);const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",0,0,w,h);pdf.save(certFile(c,"pdf"))}
+ S.cvCert=c;S.cvCanvases={};S.cvLang=S.cvLang||"ar";
+ modal(`<div class="certview"><div class="cv-langs tabs" style="margin:0">${["ar","en"].map(l=>`<button type="button" data-l="${l}" class="${S.cvLang===l?"on":""}">${l==="ar"?"الشهادة بالعربية":"English certificate"}</button>`).join("")}</div>
+ <div class="cv-stage" id="cvStage"><p class="muted" style="padding:40px;text-align:center">${t("preparing")}</p></div>
+ ${opts.download?`<div class="cv-actions"><button class="btn btn-gold" type="button" data-act="cvpng">${ico("file",16)} ${t("dl_png")}</button><button class="btn btn-royal" type="button" data-act="cvpdf">${ico("file",16)} ${t("dl_pdf")}</button><button class="btn btn-ghost" type="button" data-act="cvpdf2">${ico("file",16)} ${t("dl_pdf_both")}</button>${opts.email?`<button class="btn btn-ghost" type="button" data-act="cvmail">${t("send_by_email")}</button>`:""}</div>`:""}</div>`);
+ const get=async l=>S.cvCanvases[l]||(S.cvCanvases[l]=await renderCert(c,l));
+ const show=async l=>{S.cvLang=l;document.querySelectorAll(".cv-langs [data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===l));const st=document.getElementById("cvStage");if(!st)return;
+  if(!S.cvCanvases[l])st.innerHTML=`<p class="muted" style="padding:40px;text-align:center">${t("preparing")}</p>`;
+  try{const cv=await get(l);S.cvCanvas=cv;if(S.cvCert===c&&S.cvLang===l){st.innerHTML="";const im=new Image();im.src=cv.toDataURL("image/jpeg",.9);im.alt=c.no;st.appendChild(im)}}catch(e){console.error(e);st.innerHTML=certDoc(c)}};
+ document.querySelectorAll(".cv-langs [data-l]").forEach(b=>b.onclick=()=>show(b.dataset.l));
+ document.querySelectorAll(".cv-actions [data-act]").forEach(btn=>btn.onclick=async()=>{const k=btn.dataset.act,l=S.cvLang;
+  if(k==="cvpng"){const cv=await get(l);cv.toBlob(bl=>dlBlob(bl,certFile(c,"png",l)),"image/png")}
+  if(k==="cvpdf")certPdf([l]).catch(err=>toast(err.message));
+  if(k==="cvpdf2")certPdf(["ar","en"]).catch(err=>toast(err.message));
+  if(k==="cvmail")mailCert(c)});
+ show(S.cvLang)}
+async function certPdf(langs){const c=S.cvCert;await loadScript(PDF_SRC);const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();
+ for(let i=0;i<langs.length;i++){const l=langs[i],cv=S.cvCanvases[l]||(S.cvCanvases[l]=await renderCert(c,l));if(i)pdf.addPage();pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",0,0,w,h)}
+ pdf.save(certFile(c,"pdf",langs.length>1?"":langs[0]))}
 
 /* ---------- trainer / president request portal ---------- */
 function respLine(tid,opt={}){const tr=tid?person(tid):null;if(!tr)return "";const pres=certPresident({issuer:tid}),lab=tr.cat==="leader"||tr.cat==="board"?t("resp_lbl"):t("trainer_lbl");
