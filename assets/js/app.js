@@ -1013,14 +1013,14 @@ async function renderCert(c,lang="ar"){
  add(LH,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
  if(!longB&&body&&(AR_?lineAr:lineEn))add(LH,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
  if(body){const f0=F(700),l0=wrapLines(x,body,1500,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1500,FS,32,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
- const blockH=ops.reduce((a,o)=>a+o[0],0),top0=390,bottom=1050;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
+ const blockH=ops.reduce((a,o)=>a+o[0],0),top0=385,bottom=1010;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
  const sigTop=1148;let sg=certSigners(c);if(AR_)sg=sg.slice().reverse();
  const stamps={};await Promise.all(["blue","red","black"].map(async k=>{stamps[k]=await loadImg("assets/img/stamp-"+k+".webp")}));
  const colW=Math.min(560,1700/sg.length),sx0=W/2-colW*sg.length/2;
  sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
-  const st=stamps[s.stamp];if(st){const sz=s.stamp==="blue"?132:124;x.save();x.globalAlpha=.88;x.globalCompositeOperation="multiply";x.translate(cx,sigTop-22);x.rotate((s.stamp==="blue"?-9:s.stamp==="red"?7:-5)*Math.PI/180);x.drawImage(st,-sz/2,-sz/2,sz,sz);x.restore()}
+  const st=stamps[s.stamp];if(st){const sz=s.stamp==="blue"?176:166;x.save();x.globalAlpha=.88;x.globalCompositeOperation="multiply";x.translate(cx,sigTop-40);x.rotate((s.stamp==="blue"?-9:s.stamp==="red"?7:-5)*Math.PI/180);x.drawImage(st,-sz/2,-sz/2,sz,sz);x.restore()}
   if(nmS)T(nmS,cx,sigTop+76,`700 ${fitText(x,nmS,colW-30,36,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
   x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+40,sigTop+92);x.lineTo(cx+colW/2-40,sigTop+92);x.stroke();
   const role=AR_?s.ar:s.en;T(role,cx,sigTop+124,`400 ${fitText(x,role,colW-24,30,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
