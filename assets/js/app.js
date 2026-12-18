@@ -897,7 +897,7 @@ V.student=()=>{
 
 /* ---------- 2026-12: appointment certificates, issuer, certificate image/PDF, trainer requests, official email ---------- */
 Object.assign(I18N.en,{
- kind_appointment:"Appointment certificate",student_photo:"Holder photo (shown on the certificate)",country_president:"Responsible country president",resp_president:"Responsible president",trainer_lbl:"Trainer",resp_lbl:"Responsible",holder_en:"Holder name (English)",rq_photo:"Photo",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
+ kind_appointment:"Appointment certificate",student_photo:"Holder photo (shown on the certificate)",signer_1:"Additional signer 1 (black stamp)",signer_2:"Additional signer 2 (black stamp)",country_president:"Responsible country president",resp_president:"Responsible president",trainer_lbl:"Trainer",resp_lbl:"Responsible",holder_en:"Holder name (English)",rq_photo:"Photo",cd_appointment:"شهادة تعيين",issued_through:"Issued through",
  can_issue:"May request certificates for students",can_issue_hint:"Approved trainers and presidents can request certificates for their students from their own portal.",
  dl_png:"Download image (PNG)",dl_pdf:"Download PDF",dl_pdf_both:"PDF — Arabic + English",preparing:"Preparing the certificate…",send_by_email:"Send by email",
  d_requests:"Request certificates",d_mystudents:"My students",rq_intro:"Fill in your students' details. The administration reviews each request; once approved the certificate is issued and appears here for download.",
@@ -913,7 +913,7 @@ Object.assign(I18N.en,{
  sig_president:"Global President & Founder",sig_issuer:"Issued through",this_certifies:"This is to certify that",
 });
 Object.assign(I18N.ar,{
- kind_appointment:"شهادة تعيين",student_photo:"صورة صاحب الشهادة (تظهر على الشهادة)",country_president:"رئيس الدولة المسؤول",resp_president:"الرئيس المسؤول",trainer_lbl:"المدرب",resp_lbl:"المسؤول",holder_en:"اسم صاحب الشهادة (إنجليزي)",rq_photo:"الصورة",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
+ kind_appointment:"شهادة تعيين",student_photo:"صورة صاحب الشهادة (تظهر على الشهادة)",signer_1:"موقّع إضافي 1 (الختم الأسود)",signer_2:"موقّع إضافي 2 (الختم الأسود)",country_president:"رئيس الدولة المسؤول",resp_president:"الرئيس المسؤول",trainer_lbl:"المدرب",resp_lbl:"المسؤول",holder_en:"اسم صاحب الشهادة (إنجليزي)",rq_photo:"الصورة",cd_appointment:"شهادة تعيين",issued_through:"صادرة عن طريق",
  can_issue:"مخوّل بطلب شهادات لطلابه",can_issue_hint:"المدربون والرؤساء المعتمدون يطلبون شهادات لطلابهم من بوابتهم الخاصة.",
  dl_png:"تنزيل صورة PNG",dl_pdf:"تنزيل PDF",dl_pdf_both:"PDF للنسختين (عربي + إنجليزي)",preparing:"جارٍ تجهيز الشهادة…",send_by_email:"إرسال بالبريد",
  d_requests:"طلب شهادات",d_mystudents:"طلابي",rq_intro:"عبّئ بيانات طلابك. تراجع الإدارة كل طلب، وعند الموافقة تصدر الشهادة وتظهر هنا للتنزيل.",
@@ -959,10 +959,15 @@ function certPresident(c){const P=S.data.people||[];if(c.president)return person
  const ctry=iss.car||iss.cen;if(!ctry)return null;
  const m=P.filter(p=>p.cat==="leader"&&(p.rank==="president"||p.rank==="representative")&&sameCountry(p.car||p.cen,ctry));
  return m.length===1?m[0]:null}
-function certSigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="global_president"),iss=c.issuer?person(c.issuer):null,pres=certPresident(c),out=[];
- if(iss&&iss!==founder&&iss!==pres)out.push({p:iss,ar:iss.cat==="leader"?(I18N.ar["rank_"+iss.rank]||"الجهة المانحة"):"المدرب المانح",en:iss.cat==="leader"?(I18N.en["rank_"+iss.rank]||"Issued through"):"Granting Trainer"});
- if(pres&&pres!==founder)out.push({p:pres,ar:"رئيس الاتحاد في الدولة",en:"Country President"});
- out.push({p:founder,ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"});return out}
+function certSigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="global_president"),pres=certPresident(c),out=[],used=new Set();
+ const role=(pp,id)=>id&&id===c.issuer&&pp.cat!=="leader"?{ar:"المدرب المانح",en:"Granting Trainer"}:{ar:I18N.ar["rank_"+pp.rank]||"",en:I18N.en["rank_"+pp.rank]||""};
+ // 1) Global President — always, blue stamp
+ if(founder){out.push({p:founder,stamp:"blue",ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"});used.add(founder.id)}
+ // 2) Country president — red stamp
+ if(pres&&!used.has(pres.id)){out.push({p:pres,stamp:"red",ar:"رئيس الاتحاد في الدولة",en:"Country President"});used.add(pres.id)}
+ // 3–4) two signers chosen on the certificate — black stamp (signer 1 defaults to the issuing trainer)
+ [c.signer1===undefined?c.issuer:c.signer1,c.signer2].forEach(id=>{const pp=id?person(id):null;if(pp&&!used.has(pp.id)){out.push({p:pp,stamp:"black",...role(pp,id)});used.add(pp.id)}});
+ return out}
 const fmtDateAr=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
 async function renderCert(c,lang="ar"){
  const AR_=lang==="ar",W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
@@ -1008,15 +1013,17 @@ async function renderCert(c,lang="ar"){
  add(LH,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
  if(!longB&&body&&(AR_?lineAr:lineEn))add(LH,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
  if(body){const f0=F(700),l0=wrapLines(x,body,1460,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1460,FS,28,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
- const blockH=ops.reduce((a,o)=>a+o[0],0),top0=395,bottom=1080;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
+ const blockH=ops.reduce((a,o)=>a+o[0],0),top0=395,bottom=1040;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
- const sigTop=1150;let sg=certSigners(c);if(!AR_)sg=sg.slice().reverse();
- const colW=Math.min(560,1640/sg.length),sx0=W/2-colW*sg.length/2;
+ const sigTop=1148;let sg=certSigners(c);if(AR_)sg=sg.slice().reverse();
+ const stamps={};await Promise.all(["blue","red","black"].map(async k=>{stamps[k]=await loadImg("assets/img/stamp-"+k+".webp")}));
+ const colW=Math.min(560,1700/sg.length),sx0=W/2-colW*sg.length/2;
  sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
-  if(nmS)T(nmS,cx,sigTop+22,`700 ${fitText(x,nmS,colW-60,32,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
-  x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+50,sigTop+42);x.lineTo(cx+colW/2-50,sigTop+42);x.stroke();
-  const role=AR_?s.ar:s.en;T(role,cx,sigTop+86,`400 ${fitText(x,role,colW-40,28,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
+  const st=stamps[s.stamp];if(st){const sz=s.stamp==="blue"?132:124;x.save();x.globalAlpha=.88;x.globalCompositeOperation="multiply";x.translate(cx,sigTop-22);x.rotate((s.stamp==="blue"?-9:s.stamp==="red"?7:-5)*Math.PI/180);x.drawImage(st,-sz/2,-sz/2,sz,sz);x.restore()}
+  if(nmS)T(nmS,cx,sigTop+76,`700 ${fitText(x,nmS,colW-40,30,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
+  x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+40,sigTop+92);x.lineTo(cx+colW/2-40,sigTop+92);x.stroke();
+  const role=AR_?s.ar:s.en;T(role,cx,sigTop+124,`400 ${fitText(x,role,colW-30,26,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
  // bottom strip
  const bits=AR_?[`رقم الشهادة: ${c.no||""}`,`تاريخ الإصدار: ${c.issued?fmtDateAr(c.issued):"—"}`].concat(c.expires?[`صالحة حتى: ${fmtDateAr(c.expires)}`]:[])
   :[`Certificate No.: ${c.no||""}`,`Date of issue: ${c.issued?fmtDateEn(c.issued):"—"}`].concat(c.expires?[`Valid until: ${fmtDateEn(c.expires)}`]:[]);
@@ -1065,10 +1072,10 @@ function myStudentsView(me){const trs=traineesOf(me.id);
 
 /* admin: approve requests */
 function approveRequest(r){if(!r||r.status==="approved")return;const D=S.data;
- const iss=person(r.issuer)||{},cert={no:nextCertNo(({certificate:"C",accreditation:"ACC",membership:"MEM"})[r.kind]||"C",r.date||TODAY),kind:r.kind||"certificate",sid:"",name:r.ar,name_en:r.en||"",photo:r.photo||"",prog:"",ctar:r.course_ar||"",cten:r.course_en||"",issuer:r.issuer,president:iss.president||"",office:D.offices[0]?.id,issued:r.date||TODAY,expires:"",status:"valid"};
+ const iss=person(r.issuer)||{},cert={no:nextCertNo(({certificate:"C",accreditation:"ACC",membership:"MEM"})[r.kind]||"C",r.date||TODAY),kind:r.kind||"certificate",sid:"",name:r.ar,name_en:r.en||"",photo:r.photo||"",prog:"",ctar:r.course_ar||"",cten:r.course_en||"",issuer:r.issuer,president:iss.president||"",signer1:r.issuer,signer2:"",office:D.offices[0]?.id,issued:r.date||TODAY,expires:"",status:"valid"};
  D.certs.push(cert);
  D.trainees.push({id:uid("TR-"),trainer:r.issuer,ar:r.ar,en:r.en||"",course_ar:r.course_ar||"",course_en:r.course_en||"",country:r.country||"",date:r.date||TODAY,certno:cert.no});
- Object.assign(r,{status:"approved",certno:cert.no,cert:{no:cert.no,kind:cert.kind,name:cert.name,name_en:cert.name_en,photo:cert.photo,ctar:cert.ctar,cten:cert.cten,issuer:cert.issuer,president:cert.president,issued:cert.issued,status:"valid"}});delete r.photo}
+ Object.assign(r,{status:"approved",certno:cert.no,cert:{no:cert.no,kind:cert.kind,name:cert.name,name_en:cert.name_en,photo:cert.photo,ctar:cert.ctar,cten:cert.cten,issuer:cert.issuer,president:cert.president,signer1:cert.signer1,signer2:cert.signer2,issued:cert.issued,status:"valid"}});delete r.photo}
 function requestsAdmin(){const D=S.data,f=S.arf||"pending",list=D.reqs.map((r,i)=>[r,i]).filter(([r])=>f==="all"||(r.status||"pending")===f).reverse(),np=D.reqs.filter(r=>(r.status||"pending")==="pending").length;
  return `<h2>${t("a_requests")}</h2><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="tabs" style="margin:0">${["pending","approved","rejected","all"].map(k=>`<button type="button" class="${k===f?"on":""}" data-act="arf" data-f="${k}">${k==="all"?t("all"):t("st_"+k)} <span class="num" style="opacity:.7">${k==="all"?D.reqs.length:D.reqs.filter(r=>(r.status||"pending")===k).length}</span></button>`).join("")}</div>${np?`<button class="btn btn-gold btn-sm" data-act="rqall">${t("approve_all")} (${np})</button>`:""}</div>
  <div class="panel"><div class="tbl-wrap"><table><thead><tr><th>${t("requested_by")}</th><th>${t("trainee_name")}</th><th>${t("course")}</th><th>${t("kind")}</th><th>${t("date")}</th><th>${t("status")}</th><th></th></tr></thead><tbody>${list.length?list.map(([r,i])=>`<tr><td>${esc(pname(person(r.issuer))||"—")}</td><td><b>${esc(r.ar)}</b>${r.email?`<div class="muted mono" style="font-size:.78rem">${esc(r.email)}</div>`:""}</td><td>${esc(r.course_ar||"")}</td><td>${t("kind_"+(r.kind||"certificate"))}</td><td>${fmtDate(r.date)}</td><td>${rqStatus(r)}${r.certno?`<div class="mono muted" style="font-size:.78rem">${esc(r.certno)}</div>`:""}</td><td><div class="act">${(r.status||"pending")==="pending"?`<button class="btn btn-gold btn-sm" data-act="rqok" data-i="${i}">${t("approve")}</button><button class="btn btn-ghost btn-sm" data-act="rqno" data-i="${i}">${t("reject")}</button>`:""}${r.certno?`<button class="btn btn-ghost btn-sm" data-act="showcert" data-no="${esc(r.certno)}">${t("view")}</button>`:""}<button class="btn btn-danger btn-sm" data-act="del" data-coll="reqs" data-idx="${i}">${t("del")}</button></div></td></tr>`).join(""):`<tr><td colspan="7" class="muted">${t("no_results")}</td></tr>`}</tbody></table></div></div>`}
@@ -1130,7 +1137,7 @@ const F=(k,l,ty="text",o,ol,extra={})=>({k,l,ty,o,ol,...extra});
 const SCHEMA={
  students:{title:"a_students",f:[F("id","ID"),F("name","name","text",0,0,{req:1}),F("email","email","text",0,0,{req:1}),F("country","country"),F("prog","program","prog"),F("status","status","select",["active","graduated","suspended"]),F("progress","progress","number"),F("joined","date","date")],
   auto:it=>{if(!it.id)it.id=uid("S-");if(!it.joined)it.joined=TODAY}},
- certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("issuer","issued_through","member"),F("name","holder","text",0,0,{req:1}),F("name_en","holder_en","text",0,0,{dir:"ltr"}),F("photo","student_photo","image",0,0,{max:600}),F("president","country_president","leader"),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
+ certs:{title:"a_certs",f:[F("kind","kind","select",CKINDS,"ckind"),F("no","cert_no","text",0,0,{dir:"ltr"}),F("sid","member","member"),F("issuer","issued_through","member"),F("name","holder","text",0,0,{req:1}),F("name_en","holder_en","text",0,0,{dir:"ltr"}),F("photo","student_photo","image",0,0,{max:600}),F("president","country_president","leader"),F("signer1","signer_1","member"),F("signer2","signer_2","member"),F("prog","program","prog",0,0,{opt0:1}),F("ctar","cert_title_ar","text",0,0,{dir:"rtl"}),F("cten","cert_title_en","text",0,0,{dir:"ltr"}),F("office","office","office"),F("issued","issued","date"),F("expires","expires","date"),F("status","status","select",["valid","revoked"])],
   auto:it=>{if(!it.no)it.no=nextCertNo(it.prog||({accreditation:"ACC",membership:"MEM",presidency:"PRS",board:"BRD"})[it.kind],it.issued);if(!it.issued)it.issued=TODAY;if(it.sid&&!it.name){const st=person(it.sid);if(st)it.name=pname(st)}}},
  programs:{title:"a_programs",f:[F("id","code","text",0,0,{req:1}),F("track","track","select",[1,2,3],"track"),F("lvl","lvl","number"),F("price","price","number"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("wen","who_en","text",0,0,{dir:"ltr"}),F("war","who_ar","text",0,0,{dir:"rtl"}),F("oen","out_en","text",0,0,{dir:"ltr"}),F("oar","out_ar","text",0,0,{dir:"rtl"})]},
  services:{title:"a_services",auto:it=>{it.id=uid("SV-")},f:[F("ic","icon","select",["train","cert","strat","salon","lead","cpd","verify","book","users","cal","globe","star","sparkle","hanger","brush","scissors","drop","news"],"raw"),F("en","name_en","text",0,0,{req:1,dir:"ltr"}),F("ar","name_ar","text",0,0,{req:1,dir:"rtl"}),F("den","desc_en","textarea",0,0,{dir:"ltr"}),F("dar","desc_ar","textarea",0,0,{dir:"rtl"}),F("len","list_en","lines",0,0,{dir:"ltr"}),F("lar","list_ar","lines",0,0,{dir:"rtl"})]},
