@@ -949,7 +949,7 @@ function wrapLines(x,txt,maxW,font,maxLines){x.font=font;const words=String(txt|
  for(const w of words){const tryL=cur?cur+" "+w:w;if(x.measureText(tryL).width<=maxW||!cur)cur=tryL;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);
  if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=keep[maxLines-1]+" "+lines.slice(maxLines).join(" ");return null}return lines}
 // fit a paragraph into maxLines by shrinking the font only as much as needed
-const CERT_FONT="Amiri, 'Times New Roman', serif";
+const CERT_FONT_AR="'El Messiri', Amiri, serif",CERT_FONT_EN="Amiri, 'Times New Roman', serif";let CERT_FONT=CERT_FONT_AR;
 function fitPara(x,txt,maxW,size,minSize,weight,maxLines){for(let s=size;s>=minSize;s-=2){const f=`${weight} ${s}px ${CERT_FONT}`,l=wrapLines(x,txt,maxW,f,maxLines);if(l)return {size:s,font:f,lines:l}}const f=`${weight} ${minSize}px ${CERT_FONT}`;x.font=f;const words=String(txt).split(/\s+/),lines=[];let cur="";for(const w of words){const t2=cur?cur+" "+w:w;if(x.measureText(t2).width<=maxW||!cur)cur=t2;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return {size:minSize,font:f,lines}}
 const normCountry=s=>String(s||"").replace(/[ً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase().split(/[\s,،\-]+/).map(w=>w.replace(/^ال/,"")).filter(w=>w.length>2&&!["مملكه","عربيه","دوله","جمهوريه","متحده","هاشميه","فرع","kingdom","state","republic","of","the"].includes(w));
 const sameCountry=(a,b)=>{const A=normCountry(a),B=normCountry(b);return A.length&&B.length&&A.some(w=>B.includes(w))};
@@ -971,8 +971,8 @@ function certSigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="gl
 const fmtDateAr=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
 async function renderCert(c,lang="ar"){
  const AR_=lang==="ar",W=2000,H=1414,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
- try{await Promise.all(["400 38px Amiri","700 38px Amiri"].map(f=>document.fonts.load(f,"ابج abc")))}catch(e){}
- const FF=CERT_FONT,NAVY="#06235C",BLUE="#0E5BD8",SKY="#29A9E8",GREY="#55627E",ORANGE="#E8740F",DIR=AR_?"rtl":"ltr";
+ CERT_FONT=AR_?CERT_FONT_AR:CERT_FONT_EN;try{await Promise.all(["400 40px 'El Messiri'","700 40px 'El Messiri'","400 40px Amiri","700 40px Amiri"].map(f=>document.fonts.load(f,"ابج abc")))}catch(e){}
+ const FF=AR_?CERT_FONT_AR:CERT_FONT_EN,NAVY="#06235C",BLUE="#0E5BD8",SKY="#29A9E8",GREY="#55627E",ORANGE="#E8740F",DIR=AR_?"rtl":"ltr";
  const k=c.kind||"certificate",[kEn,lineEn]=CERT_TXT[k]||CERT_TXT.certificate,kAr=I18N.ar["cd_"+k]||I18N.ar["kind_"+k]||"",lineAr=CERT_TXT_AR[k]||"";
  const p=c.prog?S.data.programs.find(z=>z.id===c.prog):null,tAr=c.ctar||(p?p.ar:""),tEn=c.cten||(p?p.en:"");
  const holder=c.sid?person(c.sid):null,nameAr=c.name||"",nameEn=c.name_en||(holder&&holder.en)||nameAr;
@@ -1000,20 +1000,20 @@ async function renderCert(c,lang="ar"){
   x.save();x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.clip();const s=Math.max(2*R/photo.width,2*R/photo.height),w=photo.width*s,h=photo.height*s;x.drawImage(photo,cx-w/2,cy-h/2.4,w,h);x.restore()}
  x.textAlign="center";x.textBaseline="alphabetic";
  // one medium size for all text except the signature block
- const FS=40,LH=66,wt=w=>w>=600?700:400,F=w=>`${wt(w)} ${FS}px ${FF}`;
+ const FS=50,LH=80,wt=w=>w>=600?700:400,F=w=>`${wt(w)} ${FS}px ${FF}`;
  const line=(txt,yy,w,color,maxW=1460)=>{const sz=fitText(x,txt,maxW,FS,`${wt(w)} {s}px ${FF}`);T(txt,W/2,yy,`${wt(w)} ${sz}px ${FF}`,color,DIR)};
  const rule=yy=>{x.fillStyle=SKY;x.fillRect(W/2-170,yy,340,3);x.save();x.translate(W/2,yy+1);x.rotate(Math.PI/4);x.fillStyle=ORANGE;x.fillRect(-8,-8,16,16);x.restore()};
  const rankT=holder&&holder.rank?(I18N[AR_?"ar":"en"]["rank_"+holder.rank]||""):"",body=(AR_?tAr:tEn)||rankT,longB=body&&body.length>70;
  // build the text block, then centre it vertically between the header and the signatures
- const ops=[],add=(h,fn)=>ops.push([h,fn]);
+ CERT_FONT=FF; const ops=[],add=(h,fn)=>ops.push([h,fn]);
  add(LH,yy=>line(AR_?"الاتحاد الدولي لخبراء التجميل":"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",yy,700,NAVY,1100));
- add(30,yy=>line(AR_?kAr:kEn,yy,700,ORANGE));add(LH+10,yy=>rule(yy));
+ add(34,yy=>line(AR_?kAr:kEn,yy,700,ORANGE));add(LH+10,yy=>rule(yy));
  add(LH+6,yy=>line(AR_?"تُمنح هذه الشهادة إلى":"This certificate is awarded to",yy,400,GREY));
  add(26,yy=>line(AR_?nameAr:nameEn,yy,700,NAVY));
  add(LH,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
  if(!longB&&body&&(AR_?lineAr:lineEn))add(LH,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
- if(body){const f0=F(700),l0=wrapLines(x,body,1460,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1460,FS,28,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
- const blockH=ops.reduce((a,o)=>a+o[0],0),top0=395,bottom=1040;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
+ if(body){const f0=F(700),l0=wrapLines(x,body,1500,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1500,FS,32,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
+ const blockH=ops.reduce((a,o)=>a+o[0],0),top0=390,bottom=1050;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
  const sigTop=1148;let sg=certSigners(c);if(AR_)sg=sg.slice().reverse();
@@ -1021,13 +1021,13 @@ async function renderCert(c,lang="ar"){
  const colW=Math.min(560,1700/sg.length),sx0=W/2-colW*sg.length/2;
  sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
   const st=stamps[s.stamp];if(st){const sz=s.stamp==="blue"?132:124;x.save();x.globalAlpha=.88;x.globalCompositeOperation="multiply";x.translate(cx,sigTop-22);x.rotate((s.stamp==="blue"?-9:s.stamp==="red"?7:-5)*Math.PI/180);x.drawImage(st,-sz/2,-sz/2,sz,sz);x.restore()}
-  if(nmS)T(nmS,cx,sigTop+76,`700 ${fitText(x,nmS,colW-40,30,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
+  if(nmS)T(nmS,cx,sigTop+76,`700 ${fitText(x,nmS,colW-30,36,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
   x.strokeStyle=NAVY;x.lineWidth=2;x.beginPath();x.moveTo(cx-colW/2+40,sigTop+92);x.lineTo(cx+colW/2-40,sigTop+92);x.stroke();
-  const role=AR_?s.ar:s.en;T(role,cx,sigTop+124,`400 ${fitText(x,role,colW-30,26,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
+  const role=AR_?s.ar:s.en;T(role,cx,sigTop+124,`400 ${fitText(x,role,colW-24,30,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR)});
  // bottom strip
  const bits=AR_?[`رقم الشهادة: ${c.no||""}`,`تاريخ الإصدار: ${c.issued?fmtDateAr(c.issued):"—"}`].concat(c.expires?[`صالحة حتى: ${fmtDateAr(c.expires)}`]:[])
   :[`Certificate No.: ${c.no||""}`,`Date of issue: ${c.issued?fmtDateEn(c.issued):"—"}`].concat(c.expires?[`Valid until: ${fmtDateEn(c.expires)}`]:[]);
- const strip=bits.join("   |   ");x.fillStyle="rgba(6,35,92,.06)";x.fillRect(200,1290,W-400,58);T(strip,W/2,1331,`700 ${fitText(x,strip,W-440,FS-4,`700 {s}px ${FF}`)}px ${FF}`,NAVY,DIR);
+ const strip=bits.join("   |   ");x.fillStyle="rgba(6,35,92,.06)";x.fillRect(200,1290,W-400,58);T(strip,W/2,1331,`700 ${fitText(x,strip,W-440,38,`700 {s}px ${FF}`)}px ${FF}`,NAVY,DIR);
  return cv}
 const fmtDateEn=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
 function certFile(c,ext,lang){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+(lang?"-"+lang.toUpperCase():"")+"."+ext)}
