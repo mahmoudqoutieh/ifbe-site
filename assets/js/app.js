@@ -953,7 +953,7 @@ const CERT_FONT_AR="'Noto Kufi Arabic', Cairo, sans-serif",CERT_FONT_EN="Amiri, 
 function fitPara(x,txt,maxW,size,minSize,weight,maxLines){for(let s=size;s>=minSize;s-=2){const f=`${weight} ${s}px ${CERT_FONT}`,l=wrapLines(x,txt,maxW,f,maxLines);if(l)return {size:s,font:f,lines:l}}const f=`${weight} ${minSize}px ${CERT_FONT}`;x.font=f;const words=String(txt).split(/\s+/),lines=[];let cur="";for(const w of words){const t2=cur?cur+" "+w:w;if(x.measureText(t2).width<=maxW||!cur)cur=t2;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return {size:minSize,font:f,lines}}
 const normCountry=s=>String(s||"").replace(/[ً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase().split(/[\s,،\-]+/).map(w=>w.replace(/^ال/,"")).filter(w=>w.length>2&&!["مملكه","عربيه","دوله","جمهوريه","متحده","هاشميه","فرع","kingdom","state","republic","of","the"].includes(w));
 const sameCountry=(a,b)=>{const A=normCountry(a),B=normCountry(b);return A.length&&B.length&&A.some(w=>B.includes(w))};
-function certPresident(c){const P=S.data.people||[];if(c.president)return person(c.president)||null;
+function certPresident(c){const P=S.data.people||[];if(c.president!==undefined&&c.president!==null)return c.president?person(c.president)||null:null;
  const iss=c.issuer?person(c.issuer):null;if(iss&&iss.president)return person(iss.president)||null;
  if(!iss||iss.cat==="leader")return null;
  const ctry=iss.car||iss.cen;if(!ctry)return null;
@@ -991,7 +991,7 @@ async function renderCert(c,lang="ar"){
  corner(84,92,1,1);corner(W-84,92,-1,1);corner(84,H-92,1,-1);corner(W-84,H-92,-1,-1);
  // top row: accreditation logos · logo · photo (mirrored for Arabic)
  const sideL=300,sideR=W-300,logoX=AR_?sideR:sideL,photoX=AR_?sideL:sideR;
- if(lg)x.drawImage(lg,W/2-115,92,230,230);
+ if(lg)x.drawImage(lg,W/2-150,86,300,300);
  {const ac=acc.filter(Boolean),bw=230,bh=74,gap=14,tot=ac.length*bh+(ac.length-1)*gap,x0=logoX-bw/2;let yy=250-tot/2;
   ac.forEach(im=>{x.save();x.shadowColor="rgba(6,35,92,.18)";x.shadowBlur=14;x.shadowOffsetY=4;x.fillStyle="#fff";x.fillRect(x0,yy,bw,bh);x.restore();x.strokeStyle="rgba(6,35,92,.12)";x.lineWidth=1.5;x.strokeRect(x0,yy,bw,bh);
    const r=Math.min((bw-24)/im.width,(bh-14)/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,x0+(bw-w)/2,yy+(bh-h)/2,w,h);yy+=bh+gap})}
@@ -1005,15 +1005,19 @@ async function renderCert(c,lang="ar"){
  const rule=yy=>{x.fillStyle=SKY;x.fillRect(W/2-170,yy,340,3);x.save();x.translate(W/2,yy+1);x.rotate(Math.PI/4);x.fillStyle=ORANGE;x.fillRect(-8,-8,16,16);x.restore()};
  const rankT=holder&&holder.rank?(I18N[AR_?"ar":"en"]["rank_"+holder.rank]||""):"",body=(AR_?tAr:tEn)||rankT,longB=body&&body.length>70;
  // build the text block, then centre it vertically between the header and the signatures
- CERT_FONT=FF; const ops=[],add=(h,fn)=>ops.push([h,fn]);
- add(LH,yy=>line(AR_?"الاتحاد الدولي لخبراء التجميل":"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",yy,700,NAVY,1100));
- add(34,yy=>line(AR_?kAr:kEn,yy,700,ORANGE));add(LH+10,yy=>rule(yy));
- add(LH+6,yy=>line(AR_?"تُمنح هذه الشهادة إلى":"This certificate is awarded to",yy,400,GREY));
- add(26,yy=>line(AR_?nameAr:nameEn,yy,700,NAVY));
- add(LH,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
- if(!longB&&body&&(AR_?lineAr:lineEn))add(LH,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
- if(body){const f0=F(700),l0=wrapLines(x,body,1500,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1500,FS,32,700,4);add((r.lines.length-1)*LH,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*LH,r.font,BLUE,DIR)))}
- const blockH=ops.reduce((a,o)=>a+o[0],0),top0=385,bottom=1010;let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
+ CERT_FONT=FF;
+ const top0=430,bottom=1000,build=L=>{const ops=[],add=(h,fn)=>ops.push([h,fn]);
+  add(L,yy=>line(AR_?"الاتحاد الدولي لخبراء التجميل":"INTERNATIONAL FEDERATION OF BEAUTY EXPERTS",yy,700,NAVY,1100));
+  add(34,yy=>line(AR_?kAr:kEn,yy,700,ORANGE));add(L+10,yy=>rule(yy));
+  add(L+6,yy=>line(AR_?"تُمنح هذه الشهادة إلى":"This certificate is awarded to",yy,400,GREY));
+  add(26,yy=>line(AR_?nameAr:nameEn,yy,700,NAVY));
+  add(L,yy=>{const lg2=x.createLinearGradient(W/2-520,0,W/2+520,0);lg2.addColorStop(0,"rgba(41,169,232,0)");lg2.addColorStop(.5,SKY);lg2.addColorStop(1,"rgba(41,169,232,0)");x.fillStyle=lg2;x.fillRect(W/2-520,yy,1040,3)});
+  if(!longB&&body&&(AR_?lineAr:lineEn))add(L,yy=>line(AR_?lineAr:lineEn,yy,400,"#3D5570"));
+  if(body){const f0=F(700),l0=wrapLines(x,body,1500,f0,4),r=l0?{font:f0,lines:l0}:fitPara(x,body,1500,FS,32,700,4),bl=Math.max(FS+8,L-6);add((r.lines.length-1)*bl,yy=>r.lines.forEach((s2,i)=>T(s2,W/2,yy+i*bl,r.font,BLUE,DIR)))}
+  return ops};
+ // tighten line spacing step by step when the text is long, so it never runs into the stamps
+ let ops,blockH;for(let L=LH;;L-=2){ops=build(L);blockH=ops.reduce((a,o)=>a+o[0],0);if(blockH<=bottom-top0||L<=FS+10)break}
+ let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
  const sigTop=1148;let sg=certSigners(c);if(AR_)sg=sg.slice().reverse();
@@ -1165,6 +1169,7 @@ const NUMF=new Set(["progress","lvl","price","amt","exp","x","y","track","office
 function optLabel(ol,v){if(ol==="ckind")return t("kind_"+v);if(ol==="vcat")return t("vcat_"+v);if(ol==="pcat")return t("cat_"+v);if(ol==="rank")return t("rank_"+v);if(ol==="ptype")return t("type_"+v);if(ol==="pub")return t(v==="no"?"pub_no":"pub_yes");if(ol==="gcat")return t("gcat_"+v);if(ol==="yn")return t(v);if(ol==="track")return t(["","track_trainer","track_consult","track_acad"][v]);if(ol==="otype")return t({hq:"hq",reg:"regional",rep:"rep"}[v]);if(ol==="raw")return v;return t(v)}
 function editModal(coll,idx){
  const sc=SCHEMA[coll];let it=idx>=0?S.data[coll][idx]:(S.preset&&S.preset._coll===coll?{...S.preset}:coll==="posts"?{date:TODAY,type:"news",published:"yes"}:{});
+ if(coll==="certs"){it={...it};if(it.president===undefined){const pr=certPresident(it);it.president=pr?pr.id:""}if(it.signer1===undefined)it.signer1=it.issuer||""}
  if(coll==="people"){const st=(S.data.students||[]).find(x=>x.id===it.id);it={...it,acc_email:st?.email||"",acc_prog:st?.prog||"",acc_status:st?.status||"active",acc_progress:st?.progress||0}}
  const fld=f=>{const v=it[f.k]??"",id="e_"+f.k,dir=f.dir?` dir="${f.dir}"`:"";let inp,full=false;
   if(f.ty==="hidden")return "";
