@@ -995,13 +995,13 @@ async function renderCert(c,lang="ar"){
  x.fillStyle="#FFFEFA";x.fillRect(0,0,W,H);
  let g=x.createRadialGradient(W/2,H*.45,60,W/2,H*.45,1000);g.addColorStop(0,"rgba(92,200,245,.10)");g.addColorStop(1,"rgba(92,200,245,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
  x.save();x.strokeStyle="rgba(14,91,216,.045)";x.lineWidth=1.2;for(let r=120;r<1300;r+=26){x.beginPath();x.arc(W/2,H/2,r,0,Math.PI*2);x.stroke()}x.restore();
- if(lg){x.globalAlpha=.055;x.drawImage(lg,W/2-360,H/2-300,720,720);x.globalAlpha=1}
+ if(lg){x.globalAlpha=.13;x.drawImage(lg,W/2-400,H/2-330,800,800);x.globalAlpha=1}
  // frame
  x.fillStyle=NAVY;[[0,0,W,26],[0,H-26,W,26],[0,0,26,H],[W-26,0,26,H]].forEach(r=>x.fillRect(...r));
  ["#1E6FD9","#29A9E8","#F59A1B","#E0261B"].forEach((col,i)=>{x.fillStyle=col;x.fillRect(26+i*(W-52)/4,26,(W-52)/4,8);x.fillRect(26+i*(W-52)/4,H-34,(W-52)/4,8)});
  x.strokeStyle=SKY;x.lineWidth=3;x.strokeRect(56,64,W-112,H-128);x.strokeStyle="rgba(6,35,92,.28)";x.lineWidth=1.2;x.strokeRect(68,76,W-136,H-152);
  const corner=(cx,cy,sx,sy)=>{x.strokeStyle=ORANGE;x.lineWidth=6;x.beginPath();x.moveTo(cx,cy+sy*90);x.lineTo(cx,cy);x.lineTo(cx+sx*90,cy);x.stroke();x.strokeStyle=BLUE;x.lineWidth=3;x.beginPath();x.moveTo(cx+sx*14,cy+sy*60);x.lineTo(cx+sx*14,cy+sy*14);x.lineTo(cx+sx*60,cy+sy*14);x.stroke()};
- corner(84,92,1,1);corner(W-84,92,-1,1);corner(84,H-92,1,-1);corner(W-84,H-92,-1,-1);
+
  // top row: accreditation logos · logo · photo (mirrored for Arabic)
  const sideL=300,sideR=W-300,logoX=AR_?sideR:sideL,photoX=AR_?sideL:sideR;
  if(lg)x.drawImage(lg,W/2-150,86,300,300);
@@ -1033,9 +1033,9 @@ async function renderCert(c,lang="ar"){
  let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
- const sigTop=1030;let sg=certSigners(c);if(AR_)sg=sg.slice().reverse();
+ const sigTop=1030;let sg=certSigners(c);{const gp=sg.filter(e=>e.p&&e.p.rank==="global_president"),rest=sg.filter(e=>!(e.p&&e.p.rank==="global_president"));sg=AR_?[...gp,...rest.slice().reverse()]:[...gp,...rest]}
  const stamps={};await Promise.all(["blue","red","black","green"].map(async k=>{stamps[k]=await loadImg("assets/img/stamp-"+k+".webp")}));
- const colW=Math.min(560,1700/sg.length),sx0=W/2-colW*sg.length/2;
+ const colW=Math.min(500,1440/sg.length),sx0=W/2-colW*sg.length/2;
  sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
   if(nmS)T(nmS,cx,sigTop+20,`700 ${fitText(x,nmS,colW-30,36,`700 {s}px ${FF}`)}px ${FF}`,NAVY);
   const role=AR_?s.ar:s.en;if(role)T(role,cx,sigTop+58,`400 ${fitText(x,role,colW-24,28,`400 {s}px ${FF}`)}px ${FF}`,"#3D5570",DIR);
@@ -1044,7 +1044,8 @@ async function renderCert(c,lang="ar"){
  // bottom strip
  const bits=AR_?[`رقم الشهادة: ${c.no||""}`,`تاريخ الإصدار: ${c.issued?fmtDateAr(c.issued):"—"}`].concat(c.expires?[`صالحة حتى: ${fmtDateAr(c.expires)}`]:[])
   :[`Certificate No.: ${c.no||""}`,`Date of issue: ${c.issued?fmtDateEn(c.issued):"—"}`].concat(c.expires?[`Valid until: ${fmtDateEn(c.expires)}`]:[]);
- const strip=bits.join("   |   ");x.fillStyle="rgba(6,35,92,.06)";x.fillRect(200,1290,W-400,58);T(strip,W/2,1331,`700 ${fitText(x,strip,W-440,38,`700 {s}px ${FF}`)}px ${FF}`,NAVY,DIR);
+ try{const qr=await qrCanvas(verifyLink(c.no),170),qx=AR_?96:W-96-186,qy=H-96-186-62;x.fillStyle="#fff";x.fillRect(qx,qy,186,186);x.strokeStyle="rgba(6,35,92,.2)";x.lineWidth=1.5;x.strokeRect(qx,qy,186,186);x.drawImage(qr,qx+8,qy+8,170,170);x.textAlign="center";T(AR_?"امسح للتحقق":"Scan to verify",qx+93,qy+214,`700 22px ${FF}`,GREY,DIR)}catch(e){}
+ const strip=bits.join("   |   ");x.fillStyle="rgba(6,35,92,.06)";x.fillRect(330,1290,W-660,58);T(strip,W/2,1331,`700 ${fitText(x,strip,W-700,38,`700 {s}px ${FF}`)}px ${FF}`,NAVY,DIR);
  return cv}
 const fmtDateEn=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}};
 function certFile(c,ext,lang){return (String(c.no||"IFBE-certificate").replace(/[^\w.-]+/g,"_")+(lang?"-"+lang.toUpperCase():"")+"."+ext)}
