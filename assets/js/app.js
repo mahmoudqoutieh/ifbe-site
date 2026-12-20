@@ -964,11 +964,17 @@ function legacySigners(c){const P=S.data.people||[],founder=P.find(z=>z.rank==="
  // 1) Global President — always, blue stamp
  if(founder){out.push({p:founder,stamp:"blue",ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"});used.add(founder.id)}
  // 2) Country president — red stamp
- if(pres&&!used.has(pres.id)){out.push({p:pres,stamp:"red",ar:"رئيس الاتحاد في الدولة",en:"Country President"});used.add(pres.id)}
+ if(pres&&!used.has(pres.id)){out.push({p:pres,stamp:"red",...presRole(pres)});used.add(pres.id)}
  // 3–4) two signers chosen on the certificate — black stamp (signer 1 defaults to the issuing trainer)
  [c.signer1===undefined?c.issuer:c.signer1,c.signer2].forEach(id=>{const pp=id?person(id):null;if(pp&&!used.has(pp.id)){out.push({p:pp,stamp:"black",...role(pp,id)});used.add(pp.id)}});
  return out}
-function sigRole(c,pp,id){if(pp.rank==="global_president")return {ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"};
+const COUNTRY_EN=[["سعودي","Saudi Arabia"],["فلسطين","Palestine"],["فلصطين","Palestine"],["اردن","Jordan"],["امارات","UAE"],["تونس","Tunisia"],["مصر","Egypt"],["عراق","Iraq"],["لبنان","Lebanon"],["سوري","Syria"],["كويت","Kuwait"],["قطر","Qatar"],["بحرين","Bahrain"],["عمان","Oman"],["مغرب","Morocco"],["جزائر","Algeria"],["ليبيا","Libya"],["سودان","Sudan"],["يمن","Yemen"],["تركيا","Turkey"],["امريكا","USA"],["الولايات المتحده","USA"],["بريطانيا","United Kingdom"],["المانيا","Germany"],["فرنسا","France"]];
+function countryOf(pp,lang){const ar=String(pp.car||"").trim(),en=String(pp.cen||"").trim();if(lang==="ar")return ar||en;if(en)return en;
+ const n=ar.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");const m=COUNTRY_EN.find(([k])=>n.includes(k.replace(/ة/g,"ه")));return m?m[1]:ar}
+function presRole(pp){const ca=countryOf(pp,"ar"),ce=countryOf(pp,"en");
+ if(pp.rank==="representative")return {ar:ca?`ممثل الاتحاد في ${ca}`:"ممثل الاتحاد",en:ce?`IFBE Representative — ${ce}`:"IFBE Representative"};
+ return {ar:ca?`رئيس الاتحاد في ${ca}`:"رئيس الاتحاد في الدولة",en:ce?`IFBE President — ${ce}`:"Country President"}}
+function sigRole(c,pp,id){if(pp.rank==="global_president")return {ar:"الرئيس العالمي ومؤسس الاتحاد",en:"Global President & Founder"};if(pp.rank==="president"||pp.rank==="representative")return presRole(pp);
  if(id&&id===c.issuer&&pp.cat!=="leader")return {ar:"المدرب المانح",en:"Granting Trainer"};return {ar:I18N.ar["rank_"+pp.rank]||"",en:I18N.en["rank_"+pp.rank]||""}}
 const SIG_N=[1,2,3,4],hasSigSlots=c=>SIG_N.some(n=>c["sig"+n]!==undefined);
 function certSigners(c){if(!hasSigSlots(c))return legacySigners(c);const out=[],used=new Set();
