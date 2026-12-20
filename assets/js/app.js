@@ -1034,7 +1034,7 @@ async function renderCert(c,lang="ar"){
  let y=Math.max(top0,top0+((bottom-top0)-blockH)/2);
  ops.forEach(([h,fn])=>{fn(y);y+=h});
  // signatures (reading order: founder first)
- const sigTop=1030;let sg=certSigners(c);{const gp=sg.filter(e=>e.p&&e.p.rank==="global_president"),rest=sg.filter(e=>!(e.p&&e.p.rank==="global_president"));sg=AR_?[...gp,...rest.slice().reverse()]:[...gp,...rest]}
+ const sigTop=1030;let sg=certSigners(c);{const gp=sg.filter(e=>e.p&&e.p.rank==="global_president"),rest=sg.filter(e=>!(e.p&&e.p.rank==="global_president"));sg=[...gp,...rest.slice().reverse()]}
  const stamps={};await Promise.all(["blue","red","black","green"].map(async k=>{stamps[k]=await loadImg("assets/img/stamp-"+k+".webp")}));
  const colW=Math.min(500,1440/sg.length),sx0=W/2-colW*sg.length/2;
  sg.forEach((s,i)=>{const cx=sx0+colW*i+colW/2,pp=s.p,nmS=pp?(AR_?(pp.ar||pp.en):(pp.en||pp.ar)):"";
